@@ -4604,6 +4604,37 @@ document.addEventListener('input', function (ev) {
   document.querySelectorAll('.acum-it').forEach(function (l) { var n = l.getAttribute('data-n').normalize('NFD').replace(/[̀-ͯ]/g, ''); l.style.display = !q || n.indexOf(q) >= 0 ? 'flex' : 'none'; });
 });
 
+/* Ajustes → Claves del bot (/admin y /versalarios) */
+var _pintaAjustesCl = PINTA.ajustes;
+PINTA.ajustes = function (r) {
+  _pintaAjustesCl(r);
+  var C = r.ajustes.claves; if (!C) return;
+  var V = V13.claves || {};
+  function fila(cual, titulo, ayuda) {
+    var puesta = C[cual];
+    return '<div style="padding:8px 0;border-bottom:1px solid #eef0f2"><b>' + titulo + '</b> ' + (puesta ? '<span style="color:#1d7a3a">✅ puesta</span>' : '<span style="color:#b42318">⚠️ sin poner: no funciona</span>') +
+      '<div class="sub">' + ayuda + '</div>' + (V.ver && V[cual] ? '<div style="margin:4px 0">Actual: <code style="font-size:15px">' + esc(V[cual]) + '</code></div>' : '') +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><input id="cl_' + cual + '" autocomplete="off" placeholder="Nueva clave (6 o más, sin espacios)" style="flex:1;min-width:200px;border:1px solid #c9ced4;border-radius:8px;padding:9px 10px;font:inherit">' +
+      '<button type="button" class="btn osc" data-cl="guardar:' + cual + '">Cambiar</button></div></div>';
+  }
+  $('contenido').insertAdjacentHTML('beforeend', '<div class="caja form" id="clavesBot"><h2>🔑 Claves del bot</h2>' +
+    fila('admin', 'Clave de encargados', 'Con <b>/admin CLAVE</b> en el bot de encargados, cualquiera que la sepa se vuelve encargado al momento, y con <b>/kiosko CLAVE</b> se pone un celular como kiosko. Mejor usa las invitaciones de «Encargados» (un código por persona, de un solo uso) y no compartas esta clave.') +
+    fila('salarios', 'Clave de salarios', 'Con <b>/versalarios CLAVE</b> un encargado empieza a ver salarios y nómina. Dásela solo a quien deba verlos.') +
+    '<div style="display:flex;gap:8px;margin-top:8px">' + bt(V.ver ? '🙈 Ocultar' : '👁️ Ver las claves actuales', 'data-cl="' + (V.ver ? 'ocultar' : 'ver') + ':"') + '</div>' +
+    '<p class="nota">Al cambiar una clave, la anterior deja de servir; quien ya es encargado o ya ve salarios no pierde nada. Tras 5 intentos malos, esa persona espera 15 minutos. Queda en la Bitácora (sin la clave).</p></div>');
+};
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest('[data-cl]'); if (!b) return;
+  var p = b.getAttribute('data-cl').split(':'), acc = p[0], cual = p[1];
+  if (acc === 'ocultar') { V13.claves = null; return repAjustes(); }
+  if (acc === 'ver') return apiOk('panelClaves', [TOKEN, 'ver', {}], b, function (r) { V13.claves = { ver: true, admin: r.admin, salarios: r.salarios }; repAjustes(); });
+  var v = ($('cl_' + cual) || {}).value || '';
+  apiOk('panelClaves', [TOKEN, 'guardar', { cual: cual, valor: v }], b, function (r) {
+    aviso(r.texto); V13.claves = V13.claves && V13.claves.ver ? Object.assign(V13.claves, (function () { var o = {}; o[cual] = v.trim(); return o; })()) : null;
+    estado.datos.ajustes.ajustes.claves = r.estado; repAjustes();
+  });
+});
+
 /*V13-FIN*/
 pintarMarca();
 pintarMenu();
