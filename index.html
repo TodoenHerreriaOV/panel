@@ -248,9 +248,11 @@ table.hs input{border:1px solid #c9ced4;border-radius:8px;padding:6px 8px;font:i
 <div class="toast" id="toast" role="status"></div>
 <input type="file" id="inLogo" accept="image/png,image/jpeg,image/webp" style="display:none" aria-label="Elegir logo">
 <script>(function () {
-  var hp = {}; String(location.hash || "").replace(/^#/, "").split("&").forEach(function (x) { var i = x.indexOf("="); if (i > 0) hp[x.slice(0, i)] = decodeURIComponent(x.slice(i + 1)); });
+  var hp = {}; (String(location.search || "").replace(/^\?/, "") + "&" + String(location.hash || "").replace(/^#/, "")).split("&").forEach(function (x) { var i = x.indexOf("="); if (i > 0) { try { hp[x.slice(0, i)] = decodeURIComponent(x.slice(i + 1)); } catch (e) {} } });
   var s = hp.s || "AKfycbxqoQUV0rG-_C2xuUH_W67jLjQ2r6pC62BuXJtBCkXNuarOX7BGz9jIRJV_vbvOfELzyQ";
-  window.__TOKEN_FUERA = hp.p || ""; if (hp.p) { try { history.replaceState(null, "", location.pathname); } catch (e) {} }
+  window.__FUERA = true; window.__TOKEN_FUERA = hp.p || ""; window.__ABRIR_FUERA = String(hp.abrir || "").replace(/[^\w:.-]/g, "").slice(0, 40);
+  try { window.__MARCA_FUERA = JSON.parse(localStorage.getItem("thov_marca") || "null"); } catch (e) {}
+  if (hp.p) { try { history.replaceState(null, "", location.pathname + String(location.hash || "")); } catch (e) {} }
   var API = /^(https:|http:\/\/localhost)/.test(s) ? s : "https://script.google.com/macros/s/" + s + "/exec";
   function llamar(fn, args, ok, mal) { fetch(API, { method: "POST", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ papi: fn, args: args }) })
     .then(function (r) { return r.json(); }).then(function (x) { if (x && x.e) throw new Error(x.e); ok(x.r); }).catch(mal); }
@@ -261,9 +263,9 @@ table.hs input{border:1px solid #c9ced4;border-radius:8px;padding:6px 8px;font:i
 })();</script>
 <script>
 var TOKEN = (window.__TOKEN_FUERA || "");
-var LOGO = "";
-var EMPRESA = "Panel";
-var ABRIR = "";
+var LOGO = ((window.__MARCA_FUERA || {}).logo || "");
+var EMPRESA = ((window.__MARCA_FUERA || {}).empresa || "Panel");
+var ABRIR = (window.__ABRIR_FUERA || "");
 var VENCIDO = false;
 var CASITA = '<div class="logo"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"></path></svg></div>';
 function pintarMarca() {
@@ -4485,6 +4487,21 @@ document.addEventListener('click', function (ev) {
   var b = ev.target.closest('[data-resp]'); if (!b) return;
   apiOk('panelRespaldo', [TOKEN], b, function (r) { if (r.b64) { bajarB64(r.b64, r.nombre, XLSX_MIME); aviso('Descargando el respaldo.'); } else aviso(r.texto); });
 });
+
+/* Panel en GitHub: trae el nombre y el logo de la empresa (y los recuerda para la pantalla de entrar) */
+var V13M = { pedido: false };
+function marcaFuera() {
+  if (!window.__FUERA || V13M.pedido || !TOKEN) return;
+  V13M.pedido = true;
+  api('panelMarca', [TOKEN], true).then(function (r) {
+    if (!r || !r.ok) { V13M.pedido = false; return; }
+    LOGO = r.logo || ''; EMPRESA = r.empresa || EMPRESA;
+    try { localStorage.setItem('thov_marca', JSON.stringify({ logo: LOGO, empresa: EMPRESA })); } catch (e) { /* sin espacio */ }
+    try { pintarMarca(); document.title = 'Panel · ' + EMPRESA.replace(/&amp;/g, '&'); } catch (e) { /* nada */ }
+  }).catch(function () { V13M.pedido = false; });
+}
+var _pintarMenuM = pintarMenu;
+pintarMenu = function () { _pintarMenuM.apply(this, arguments); marcaFuera(); };
 
 /*V13-FIN*/
 pintarMarca();
