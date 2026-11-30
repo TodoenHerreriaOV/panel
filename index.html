@@ -4503,6 +4503,107 @@ function marcaFuera() {
 var _pintarMenuM = pintarMenu;
 pintarMenu = function () { _pintarMenuM.apply(this, arguments); marcaFuera(); };
 
+/* Avisos enviados: quitarlos de la lista (no se borran: quedan en «Archivados» como prueba) */
+var _pintaAvisos13 = PINTA.avisos;
+PINTA.avisos = function (r) {
+  _pintaAvisos13(r);
+  var A = r.avisos, caja = document.querySelector('#contenido .av-h'); if (!caja) return;
+  caja.querySelectorAll('.fila').forEach(function (f, i) {
+    var a = A.historial[i]; if (!a) return;
+    f.insertAdjacentHTML('beforeend', '<button type="button" class="mini" data-avq="archivar:' + esc(a.id) + '" title="Quitar de la lista">🗑️ Quitar</button>');
+  });
+  var arch = A.archivados || [];
+  if (!arch.length) return;
+  var h = '<div class="caja"><button type="button" class="link" data-avq="ver:">' + (V13.avArch ? '▾' : '▸') + ' Archivados (' + arch.length + ')</button>';
+  if (V13.avArch) h += '<p class="nota" style="margin:6px 0">No se borran: quedan como prueba de que se avisó y de quién dio «Enterado».</p>' + arch.map(function (a) {
+    return '<div class="fila"><div class="quien"><b>' + esc(a.enviado) + ' · ' + esc(a.para) + '</b><span>' + esc(a.texto.slice(0, 160)) + '</span>' +
+      (a.enterado ? '<span>✅ Enterados: ' + (a.confirmaron.length ? esc(a.confirmaron.join(', ')) : 'nadie') + '</span>' : '') + '</div>' +
+      '<button type="button" class="mini" data-avq="desarchivar:' + esc(a.id) + '">↩️ Regresar</button></div>';
+  }).join('');
+  caja.insertAdjacentHTML('afterend', h + '</div>');
+};
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest('[data-avq]'); if (!b) return;
+  var p = b.getAttribute('data-avq').split(':'), acc = p[0], id = p.slice(1).join(':');
+  if (acc === 'ver') { V13.avArch = !V13.avArch; return PINTA.avisos(estado.datos.avisos); }
+  if (acc === 'archivar' && !b.getAttribute('data-seguro')) { b.setAttribute('data-seguro', '1'); b.textContent = '¿Quitar? Toca otra vez'; return; }
+  apiOk('panelAviso', [TOKEN, acc, { id: id }], b, function (r) { memoria = {}; aviso(r.texto); estado.datos.avisos = { avisos: r.avisos, ses: estado.ses }; PINTA.avisos(estado.datos.avisos); });
+});
+
+/* Nómina timbrada → Acumulados: lista para elegir uno, varios o todos (con buscador); total de los elegidos y el detalle de sus recibos */
+function acumNom(x) { return x.nombre.replace(' ⚠️ sin trabajador', ''); }
+function acumElegidos(F) {
+  var todos = F.acumulados || [];
+  V13.acumSel = (V13.acumSel || []).filter(function (c) { return todos.some(function (x) { return x.chat === c; }); });
+  return V13.acumSel;
+}
+function acumResHtml(F) {
+  var todos = F.acumulados || [], elegidos = acumElegidos(F);
+  var a = elegidos.length ? todos.filter(function (x) { return elegidos.indexOf(x.chat) >= 0; }) : todos;
+  function suma(k) { return a.reduce(function (s, x) { return s + (x[k] || 0); }, 0); }
+  var h = '<div class="tabla"><table><thead><tr><th class="nom">Trabajador</th><th>Recibos</th><th>Días pagados</th><th>Percepciones</th><th>Deducciones</th><th>ISR</th><th>IMSS</th><th>Neto</th></tr></thead><tbody>' +
+    a.map(function (x) { return '<tr><td class="nom">' + esc(x.nombre) + '</td><td class="num">' + x.recibos + '</td><td class="num">' + x.dias + '</td><td class="num">' + dinero(x.percepciones) + '</td><td class="num">' + dinero(x.deducciones) + '</td><td class="num">' + dinero(x.isr) + '</td><td class="num">' + dinero(x.imss) + '</td><td class="num"><b>' + dinero(x.neto) + '</b></td></tr>'; }).join('') +
+    (a.length > 1 ? '<tr><td class="nom"><b>Total' + (elegidos.length ? ' de los elegidos' : '') + '</b></td><td class="num"><b>' + suma('recibos') + '</b></td><td class="num"><b>' + suma('dias') + '</b></td><td class="num"><b>' + dinero(suma('percepciones')) + '</b></td><td class="num"><b>' + dinero(suma('deducciones')) + '</b></td><td class="num"><b>' + dinero(suma('isr')) + '</b></td><td class="num"><b>' + dinero(suma('imss')) + '</b></td><td class="num"><b>' + dinero(suma('neto')) + '</b></td></tr>' : '') +
+    '</tbody></table></div>';
+  if (elegidos.length === 1 && a[0] && (a[0].detalle || []).length) {
+    var SAT = { Vigente: '#1d7a3a', Cancelado: '#b42318' }, n = acumNom(a[0]);
+    h += '<h2 style="margin-top:14px">Recibos de ' + esc(n) + '</h2><div class="tabla"><table><thead><tr><th class="nom">Fecha de pago</th><th>Periodo</th><th>Días</th><th>Percepciones</th><th>Deducciones</th><th>ISR</th><th>IMSS</th><th>Neto</th><th>SAT</th><th></th></tr></thead><tbody>' +
+      a[0].detalle.map(function (r) {
+        return '<tr><td class="nom">' + esc(r.pago ? fechaBonitaISO(r.pago) : '—') + '</td><td>' + esc(r.ini && r.fin ? r.ini.slice(8) + '/' + r.ini.slice(5, 7) + ' al ' + r.fin.slice(8) + '/' + r.fin.slice(5, 7) : '—') + '</td><td class="num">' + r.dias + '</td><td class="num">' + dinero(r.percepciones) + '</td><td class="num">' + dinero(r.deducciones) +
+          '</td><td class="num">' + dinero(r.isr) + '</td><td class="num">' + dinero(r.imss) + '</td><td class="num"><b>' + dinero(r.neto) + '</b></td><td style="color:' + (SAT[r.sat] || '#5a6470') + '">' + esc(r.sat || 'Sin revisar') + '</td><td style="white-space:nowrap">' +
+          (r.pdf ? '<button type="button" class="mini" data-ver="' + esc(r.pdf) + '" data-vt="PDF · ' + esc(n) + '">📄 PDF</button> ' : '') + (r.xml ? '<button type="button" class="mini" data-ver="' + esc(r.xml) + '" data-vt="XML · ' + esc(n) + '">🧾 XML</button>' : '') + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+  } else if (elegidos.length !== 1) h += '<p class="nota" style="padding:0 16px">Elige a un solo trabajador para ver sus recibos uno por uno, con su PDF y XML.</p>';
+  return h;
+}
+function acumTexto(F) {
+  var todos = F.acumulados || [], el = acumElegidos(F);
+  if (!el.length) return 'Todos los trabajadores (' + todos.length + ')';
+  var n = todos.filter(function (x) { return el.indexOf(x.chat) >= 0; }).map(acumNom);
+  return n.length <= 2 ? n.join(', ') : n.length + ' de ' + todos.length + ' trabajadores';
+}
+fiscalAcumHtml = function (F) {
+  var todos = F.acumulados || [], el = acumElegidos(F);
+  var h = '<div class="caja"><h2>Acumulados ' + esc(F.anio) + ' (por fecha de pago)</h2><div class="sub" style="padding:0 16px 8px">La suma de todos los recibos timbrados del año de cada trabajador: cuántos recibos, días pagados, percepciones, deducciones, ISR, IMSS y neto. Sirve para la declaración anual, constancias y para cuadrar con el contador.</div>';
+  if (!todos.length) return h + '<div class="vacio">Sin recibos este año.</div></div>';
+  h += '<div class="no-imprimir" style="padding:0 16px 10px;position:relative;max-width:460px"><button type="button" class="btn" data-acum="abrir" style="width:100%;display:flex;justify-content:space-between;gap:8px">' +
+    '<span>👥 <span id="acumTxt">' + esc(acumTexto(F)) + '</span></span><span>' + (V13.acumAbierto ? '▴' : '▾') + '</span></button>';
+  if (V13.acumAbierto) {
+    h += '<div style="border:1px solid #c9ced4;border-radius:10px;background:#fff;margin-top:6px;padding:8px">' +
+      '<input id="acumBus" placeholder="🔎 Buscar nombre" autocomplete="off" style="width:100%;box-sizing:border-box;border:1px solid #c9ced4;border-radius:8px;padding:8px 10px;font:inherit">' +
+      '<div style="display:flex;gap:6px;margin:6px 0"><button type="button" class="mini" data-acum="todos">Ver todos</button><button type="button" class="mini" data-acum="visibles">Marcar los que se ven</button><button type="button" class="mini" data-acum="listo" style="margin-left:auto">Listo</button></div>' +
+      '<div id="acumLista" style="max-height:300px;overflow-y:auto">' + todos.map(function (x) {
+        return '<label class="acum-it" data-n="' + esc(acumNom(x).toLowerCase()) + '" style="display:flex;gap:8px;align-items:center;padding:7px 4px;border-bottom:1px solid #eef0f2;cursor:pointer">' +
+          '<input type="checkbox" data-acumck="' + esc(x.chat) + '"' + (el.indexOf(x.chat) >= 0 ? ' checked' : '') + ' style="width:18px;height:18px">' +
+          '<span style="flex:1">' + esc(acumNom(x)) + (x.sinTrab ? ' <span title="Recibo sin trabajador">⚠️</span>' : '') + '</span><span class="sub">' + x.recibos + ' rec.</span></label>';
+      }).join('') + '</div><div class="sub" style="margin-top:6px">Sin ninguno marcado se ven todos.</div></div>';
+  }
+  return h + '</div><div id="acumRes">' + acumResHtml(F) + '</div></div>';
+};
+function acumRefrescar() { var F = estado.datos.fiscal.fiscal; var r = $('acumRes'); if (r) r.innerHTML = acumResHtml(F); var t = $('acumTxt'); if (t) t.textContent = acumTexto(F); }
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest('[data-acum]'); if (!b) return;
+  var a = b.getAttribute('data-acum');
+  if (a === 'abrir' || a === 'listo') { V13.acumAbierto = a === 'abrir' ? !V13.acumAbierto : false; PINTA.fiscal(estado.datos.fiscal); if (V13.acumAbierto && $('acumBus')) $('acumBus').focus(); return; }
+  if (a === 'todos') { V13.acumSel = []; document.querySelectorAll('[data-acumck]').forEach(function (c) { c.checked = false; }); return acumRefrescar(); }
+  if (a === 'visibles') {
+    var sel = V13.acumSel || [];
+    document.querySelectorAll('.acum-it').forEach(function (l) { if (l.style.display === 'none') return; var c = l.querySelector('[data-acumck]'); c.checked = true; if (sel.indexOf(c.getAttribute('data-acumck')) < 0) sel.push(c.getAttribute('data-acumck')); });
+    V13.acumSel = sel; return acumRefrescar();
+  }
+});
+document.addEventListener('change', function (ev) {
+  var c = ev.target.closest('[data-acumck]'); if (!c) return;
+  var id = c.getAttribute('data-acumck'), sel = (V13.acumSel || []).filter(function (x) { return x !== id; });
+  if (c.checked) sel.push(id);
+  V13.acumSel = sel; acumRefrescar();
+});
+document.addEventListener('input', function (ev) {
+  if (ev.target.id !== 'acumBus') return;
+  var q = ev.target.value.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  document.querySelectorAll('.acum-it').forEach(function (l) { var n = l.getAttribute('data-n').normalize('NFD').replace(/[̀-ͯ]/g, ''); l.style.display = !q || n.indexOf(q) >= 0 ? 'flex' : 'none'; });
+});
+
 /*V13-FIN*/
 pintarMarca();
 pintarMenu();
