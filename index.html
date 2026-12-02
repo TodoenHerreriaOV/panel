@@ -4801,6 +4801,37 @@ PINTA.ajustes = function (r) {
   $('contenido').insertAdjacentHTML('beforeend', '<div class="caja form" id="carasCaja"><h2>🙂 Reconocimiento facial</h2><div class="sub">Cargando…</div></div>');
   api('panelCaras', [TOKEN, 'estado', {}], true).then(function (x) { if (x && x.ok) { V13.caras = x; pintarCaras(); } }).catch(function () {});
 };
+/* Con muchos trabajadores: buscar por nombre y filtrar por cómo va; la lista tiene su propia barra hacia abajo */
+function cfFiltro() { return V13.cfFil || (V13.cfFil = { q: '', f: 'todos' }); }
+function cfPasa(p) {
+  var F = cfFiltro(), q = F.q.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if (q && String(p.nombre).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').indexOf(q) < 0) return false;
+  return F.f === 'todos' || (F.f === 'sinresp' && p.permiso !== 'si' && p.permiso !== 'no') || (F.f === 'sincara' && p.permiso === 'si' && !p.fotos) ||
+    (F.f === 'listos' && p.permiso === 'si' && p.fotos) || (F.f === 'no' && p.permiso === 'no');
+}
+function cfFiltrosHtml() {
+  var g = V13.caras.gente, F = cfFiltro(), n = function (f) { var v = F.f; F.f = f; var c = g.filter(function (p) { var q = F.q; F.q = ''; var r = cfPasa(p); F.q = q; return r; }).length; F.f = v; return c; };
+  var op = [['todos', 'Todos'], ['sinresp', 'Sin respuesta'], ['sincara', 'Aceptaron, falta su cara'], ['listos', 'Con cara registrada'], ['no', 'No aceptaron']];
+  return '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 8px"><input id="cfBus" type="search" placeholder="Buscar trabajador…" value="' + esc(F.q) + '" style="flex:1 1 200px;border:1px solid #c9ced4;border-radius:8px;padding:8px 10px;font:inherit;min-height:40px">' +
+    '<select id="cfSel" style="flex:0 1 260px;border:1px solid #c9ced4;border-radius:8px;padding:8px 10px;font:inherit;min-height:40px;background:#fff">' +
+    op.map(function (o) { return '<option value="' + o[0] + '"' + (F.f === o[0] ? ' selected' : '') + '>' + o[1] + ' (' + n(o[0]) + ')</option>'; }).join('') + '</select></div>';
+}
+function cfFilasHtml() {
+  var L = V13.caras.gente.filter(cfPasa);
+  return L.map(function (p) {
+        var perm = p.permiso === 'si' ? '<span style="color:#1d7a3a">✅ Aceptó</span>' : p.permiso === 'no' ? '<span style="color:#b42318">No aceptó</span>' : '<span class="sub">Sin respuesta' + (p.telegram ? '' : ' (kiosko)') + '</span>';
+        var cara = p.fotos ? '✅ ' + p.fotos + ' foto' + (p.fotos === 1 ? '' : 's') + ' · ' + esc(p.actualizado) : '—';
+        var b = p.permiso === 'si' ? bt(p.fotos ? 'Volver a registrar' : 'Registrar', 'data-cf="registrar:' + esc(p.id) + '"') + (p.fotos ? ' ' + bt('Borrar', 'data-cf="borrar:' + esc(p.id) + '"') : '') :
+          p.permiso === null && p.telegram ? bt('Pedir permiso', 'data-cf="pedirPermiso:' + esc(p.id) + '"') : '';
+        return '<tr><td>' + esc(p.nombre) + '</td><td>' + perm + '</td><td>' + cara + '</td><td style="white-space:nowrap">' + b + '</td></tr>';
+  }).join('') || '<tr><td colspan="4" class="sub">Nadie con ese filtro.</td></tr>';
+}
+document.addEventListener('input', function (ev) {
+  if (ev.target.id === 'cfBus') { cfFiltro().q = ev.target.value; $('cfFilas').innerHTML = cfFilasHtml(); }
+});
+document.addEventListener('change', function (ev) {
+  if (ev.target.id === 'cfSel') { cfFiltro().f = ev.target.value; $('cfFilas').innerHTML = cfFilasHtml(); }
+});
 function pintarCaras(msg) {
   var x = V13.caras, c = $('carasCaja'); if (!x || !c) return;
   var h = '<h2>🙂 Reconocimiento facial</h2>';
@@ -4810,13 +4841,7 @@ function pintarCaras(msg) {
     h += '<div class="sub">Archivos en <code>' + esc(x.base) + '</code> · ' + bt('Probar que cargan', 'data-cf="probar:"') + ' <span id="cfPrueba"></span></div>' +
       '<div class="sub" style="margin-top:6px">Cada trabajador debe <b>aceptar</b> (en Telegram con el botón, o en el kiosko al poner su PIN). Luego registras su cara con su foto de perfil y sus selfies ya aprobadas.</div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">' + bt('📨 Pedir permiso por Telegram a los que faltan', 'data-cf="pedirPermiso:"') + bt('🙂 Registrar a todos los que aceptaron', 'data-cf="todos:"', 'osc') + '</div>' + (msg ? '<div class="confirma">' + esc(msg) + '</div>' : '') +
-      '<div style="overflow-x:auto"><table class="tabla"><thead><tr><th>Trabajador</th><th>Permiso</th><th>Cara</th><th></th></tr></thead><tbody>' + x.gente.map(function (p) {
-        var perm = p.permiso === 'si' ? '<span style="color:#1d7a3a">✅ Aceptó</span>' : p.permiso === 'no' ? '<span style="color:#b42318">No aceptó</span>' : '<span class="sub">Sin respuesta' + (p.telegram ? '' : ' (kiosko)') + '</span>';
-        var cara = p.fotos ? '✅ ' + p.fotos + ' foto' + (p.fotos === 1 ? '' : 's') + ' · ' + esc(p.actualizado) : '—';
-        var b = p.permiso === 'si' ? bt(p.fotos ? 'Volver a registrar' : 'Registrar', 'data-cf="registrar:' + esc(p.id) + '"') + (p.fotos ? ' ' + bt('Borrar', 'data-cf="borrar:' + esc(p.id) + '"') : '') :
-          p.permiso === null && p.telegram ? bt('Pedir permiso', 'data-cf="pedirPermiso:' + esc(p.id) + '"') : '';
-        return '<tr><td>' + esc(p.nombre) + '</td><td>' + perm + '</td><td>' + cara + '</td><td style="white-space:nowrap">' + b + '</td></tr>';
-      }).join('') + '</tbody></table></div>';
+      cfFiltrosHtml() + '<div style="overflow:auto;max-height:440px;border:1px solid #eceef0;border-radius:10px"><table class="tabla" style="margin:0"><thead style="position:sticky;top:0;z-index:2"><tr><th>Trabajador</th><th>Permiso</th><th>Cara</th><th></th></tr></thead><tbody id="cfFilas">' + cfFilasHtml() + '</tbody></table></div>';
   }
   h += '<p class="nota">Se guarda una «huella» de la cara (128 números por foto), no la foto, en la pestaña «Caras». La comparación corre en el aparato: la cara no se manda a ningún servicio. Si alguien dice que no o lo pide, se borra. Las que coinciden se aprueban solas; las demás llegan a Pendientes. Nunca impide checar. Por ley, la cara es un dato sensible: el permiso queda en Consentimientos.</p>';
   c.innerHTML = h;
@@ -4893,16 +4918,36 @@ document.addEventListener('click', function (ev) {
   });
 });
 var _pintaAjustesArch = PINTA.ajustes;
+var MESES_ARCH = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+/* El archivo semanal se ve por mes (se elige en una lista) y los archivos de cada semana van uno abajo del otro: nada de barra hacia la derecha */
+function pintarArchivoSem(L, mes) {
+  var c = $('archivoSemCuerpo'); if (!c) return;
+  var sem = L.filter(function (s) { return String(s.lunes).slice(0, 7) === mes; });
+  c.innerHTML = sem.map(function (s) {
+    return '<div style="border-top:1px solid #eceef0;padding:10px 0"><b style="font-size:14px">' + esc(s.semana) + '</b>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px">' + s.archivos.map(function (a) {
+        var n = String(a.nombre || ''), corto = n.replace(/\s+Semana\s.*$/i, '').replace(/\.(pdf|xlsx|csv|zip)$/i, '') || n;
+        return '<button type="button" class="mini" title="' + esc(n) + '" data-bd="bajar:' + esc(a.id) + '" style="padding:4px 0">⬇️ ' + esc(corto) + '</button>';
+      }).join('') + '</div></div>';
+  }).join('') || '<div class="vacio">Sin semanas en ese mes.</div>';
+}
 PINTA.ajustes = function (r) {
   _pintaAjustesArch(r);
   var L = r.ajustes.archivoSemanal || [];
   if (!(estado.ses && estado.ses.dueno)) return;
+  var meses = [];
+  L.forEach(function (s) { var m = String(s.lunes).slice(0, 7); if (meses.indexOf(m) < 0) meses.push(m); });
+  var cuantos = function (m) { return L.filter(function (s) { return String(s.lunes).slice(0, 7) === m; }).length; };
   $('contenido').insertAdjacentHTML('beforeend', '<div class="caja form" id="archivoSem"><h2>🗄️ Archivo semanal</h2>' +
     '<div class="sub">Cada sábado se guarda la semana (lista, checadas con su sello y fotos). Aquí la bajas cuando la necesites, por ejemplo para una demanda.</div>' +
-    (L.length ? '<div class="tabla" style="margin-top:8px"><table><thead><tr><th>Semana</th><th>Archivos</th></tr></thead><tbody>' + L.map(function (s) {
-      return '<tr><td>' + esc(s.semana) + '</td><td>' + s.archivos.map(function (a) { return '<button type="button" class="mini" data-bd="bajar:' + esc(a.id) + '" style="margin:2px">⬇️ ' + esc(a.nombre) + '</button>'; }).join('') + '</td></tr>';
-    }).join('') + '</tbody></table></div>' : '<div class="vacio">Todavía no hay semanas archivadas.</div>') +
+    (L.length ? '<label class="campo" style="max-width:320px">Mes<select id="archivoSemMes">' + meses.map(function (m) {
+      return '<option value="' + m + '">' + MESES_ARCH[Number(m.slice(5, 7)) - 1] + ' ' + m.slice(0, 4) + ' (' + cuantos(m) + ' semana' + (cuantos(m) === 1 ? '' : 's') + ')</option>';
+    }).join('') + '</select></label><div id="archivoSemCuerpo" style="margin-top:6px"></div>' : '<div class="vacio">Todavía no hay semanas archivadas.</div>') +
     '<p class="nota">Si un archivo es muy pesado para el navegador, te llega por Telegram.</p></div>');
+  if (L.length) {
+    pintarArchivoSem(L, meses[0]);
+    $('archivoSemMes').onchange = function () { pintarArchivoSem(L, this.value); };
+  }
 };
 
 /* Enlace del inspector en GitHub (?i=…): página de solo lectura con el nombre y logo de la empresa, sin el panel */
@@ -4942,6 +4987,18 @@ if (window.__INSP_FUERA) {
     }, function () { pinta('<h1>Sin conexión</h1><div class="c">No se pudo cargar el registro. Revisa el internet y vuelve a abrir el enlace.</div>'); });
   };
 }
+
+/* Cuadros con texto cortado: al pasar el mouse (o al entrar) se ve completo lo escrito o la pista */
+['mouseover', 'focusin'].forEach(function (tipo) {
+  document.addEventListener(tipo, function (ev) {
+    var el = ev.target;
+    if (!el || !/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) || /^(checkbox|radio|file|button)$/.test(el.type)) return;
+    var t = el.tagName === 'SELECT' ? ((el.options[el.selectedIndex] || {}).text || '') : (el.value || el.placeholder || '');
+    if (el.title && !el.hasAttribute('data-tt')) return;   // ya tenía su propia ayuda
+    var cortado = el.scrollWidth > el.clientWidth + 1 || (!el.value && (el.placeholder || '').length > 18);
+    if (t && cortado) { el.title = t; el.setAttribute('data-tt', '1'); } else if (el.hasAttribute('data-tt')) { el.removeAttribute('title'); el.removeAttribute('data-tt'); }
+  });
+});
 
 /*V13-FIN*/
 pintarMarca();
