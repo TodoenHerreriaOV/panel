@@ -1094,8 +1094,7 @@ function bajar(tipo, boton) {
       var url = URL.createObjectURL(new Blob([arr], { type: r.mime }));
       var a = document.createElement('a'); a.href = url; a.download = r.nombre; document.body.appendChild(a); a.click();
       setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 4000);
-      aviso('Descargando ' + r.nombre + '. Si no aparece en tus Descargas, usa «Mandármelo al chat»' + (r.url ? ' o ábrelo en tu Drive.' : '.'));
-      if (r.url) { var d = $('enDrive'); if (d) d.innerHTML = '<a href="' + esc(r.url) + '" target="_blank" rel="noopener">Abrir el Excel en Drive</a>'; }
+      aviso('Descargando ' + r.nombre + '. Si no aparece en tus Descargas, usa «Mandármelo al chat».');
     } catch (e) { aviso('Tu navegador no dejó descargar. Usa «Mandármelo al chat».'); }
   }).catch(function () { boton.disabled = false; boton.textContent = txt; aviso('No se pudo conectar. Intenta otra vez.'); });
 }
@@ -4634,6 +4633,277 @@ document.addEventListener('click', function (ev) {
     estado.datos.ajustes.ajustes.claves = r.estado; repAjustes();
   });
 });
+
+/* ================== Reforma laboral: jornada legal, autoridad, horas extra por adelantado, selfies viejas ================== */
+function hoyISO() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function sumaDiasISO(f, n) { var d = new Date(f + 'T12:00:00'); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+var _pintaReportesLey = PINTA.reportes;
+PINTA.reportes = function (r) {
+  _pintaReportesLey(r);
+  $('contenido').insertAdjacentHTML('afterbegin', '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">' + bt('⚖️ Jornada legal', 'data-jl="abrir:"') + bt('🏛️ Entregar a la autoridad', 'data-aut="abrir"') + '</div>');
+};
+function jornadaHtml(j) {
+  var T = j.topes, col = { rojo: '#b42318', naranja: '#c2410c', amarillo: '#8a5a00', ok: '#1d7a3a' };
+  var h = '<div class="sub" style="margin-bottom:8px">Jornada máxima <b>' + T.jornada + ' h</b> por semana en ' + T.anio + '. Horas extra dobles hasta <b>' + T.extra + ' h</b>; arriba se pagan triples; más de <b>' + (T.jornada + T.extra + T.triples) + ' h</b> pasa el máximo legal.' + (T.propio ? ' (Con tu jornada propia de Ajustes.)' : '') + '</div>';
+  h += '<div style="overflow-x:auto"><table class="tabla"><thead><tr><th>Trabajador</th><th class="num">Horas trabajadas</th><th class="num">Extra (sobre ' + T.jornada + ' h)</th><th class="num">Triples</th><th>Cómo va</th></tr></thead><tbody>' +
+    j.gente.map(function (p) {
+      var et = { rojo: '🔴 Pasa el máximo legal', naranja: '🟠 Ya paga triple', amarillo: '🟡 Tiene extra (dobles)', ok: '✅ Dentro de la jornada' }[p.estado];
+      return '<tr><td>' + esc(p.nombre) + '</td><td class="num">' + p.horas + '</td><td class="num">' + (p.sobreJornada || '—') + '</td><td class="num">' + (p.sobreTope || '—') + '</td><td style="color:' + col[p.estado] + '">' + et + '</td></tr>';
+    }).join('') + '</tbody></table></div>';
+  if (j.horarios && j.horarios.length) h += '<div class="caja" style="margin-top:12px;border-left:4px solid #c2410c"><h2>📅 Horarios que no caben en ' + j.anioSig.anio + ' (máximo ' + j.anioSig.jornada + ' h)</h2>' +
+    j.horarios.map(function (x) { return '<div>' + esc(x.nombre) + ': <b>' + x.horas + ' h</b> por semana' + (x.ahora ? ' · <span style="color:#b42318">ya pasa la jornada de este año</span>' : '') + '</div>'; }).join('') +
+    '<p class="nota">Ajústalos en Horarios antes del 1 de enero, o lo que pase de la jornada contará como horas extra. Si salen a comer, pon los minutos de comida en Ajustes → Ley de horas extra.</p></div>';
+  return h + '<p class="nota">Horas trabajadas = de la entrada a la salida de cada día, menos la comida registrada. Es una guía: confirma pagos y límites con tu contador.</p>';
+}
+function abrirJornada(lunes, b) {
+  apiOk('panelJornada', [TOKEN, lunes || ''], b, function (j) {
+    V13.jl = j.lunes; $('hoja').classList.add('ancha');
+    hojaHtml('<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><h2 style="margin:0">⚖️ Jornada legal · ' + esc(j.semana) + '</h2><div style="display:flex;gap:6px">' +
+      bt('◀ Anterior', 'data-jl="ant:"') + (j.lunes < sumaDiasISO(hoyISO(), -6) ? bt('Siguiente ▶', 'data-jl="sig:"') : '') + '<button type="button" class="btn" data-cerrar>Cerrar</button></div></div>' + jornadaHtml(j));
+  });
+}
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest('[data-jl]'); if (!b) return;
+  var a = b.getAttribute('data-jl').split(':')[0];
+  abrirJornada(a === 'abrir' ? '' : sumaDiasISO(V13.jl, a === 'ant' ? -7 : 7), b);
+});
+/* Horarios: aviso si alguno ya no cabe en la jornada del año que viene */
+var _pintaHorariosLey = PINTA.horarios;
+PINTA.horarios = function (r) {
+  _pintaHorariosLey(r);
+  api('panelJornada', [TOKEN, ''], true).then(function (j) {
+    if (!j || !j.ok || !j.horarios || !j.horarios.length || estado.secc !== 'horarios' || $('avisoLey')) return;
+    $('contenido').insertAdjacentHTML('afterbegin', '<div class="caja" id="avisoLey" style="border-left:4px solid #c2410c"><b>⚖️ ' + j.horarios.length + ' horario' + (j.horarios.length === 1 ? '' : 's') + ' pasa' + (j.horarios.length === 1 ? '' : 'n') + ' de ' + j.anioSig.jornada + ' h por semana</b>, el máximo de ' + j.anioSig.anio + ': ' +
+      j.horarios.map(function (x) { return esc(x.nombre) + ' (' + x.horas + ' h)'; }).join(', ') + '. Lo que pase de la jornada contará como horas extra.</div>');
+  }).catch(function () {});
+};
+
+/* Entregar a la autoridad */
+function autoridadHtml() {
+  var hoy = hoyISO(), ini = hoy.slice(0, 8) + '01', dueno = estado.ses && estado.ses.dueno;
+  return '<div style="display:flex;justify-content:space-between;gap:8px"><h2 style="margin:0 0 6px">🏛️ Entregar a la autoridad</h2><button type="button" class="btn" data-cerrar>Cerrar</button></div>' +
+    '<p class="sub">El registro electrónico de la jornada (LFT art. 132, fr. XXXIV): inicio y fin de cada día, cada checada con su folio y sello, y quién aceptó el acuerdo. Sin sueldos ni fotos.</p>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end"><label class="sub">Desde<br><input type="date" id="autDesde" value="' + ini + '" style="border:1px solid #c9ced4;border-radius:8px;padding:8px"></label>' +
+    '<label class="sub">Hasta<br><input type="date" id="autHasta" value="' + hoy + '" style="border:1px solid #c9ced4;border-radius:8px;padding:8px"></label></div>' +
+    fila2(bt('⬇️ Descargar Excel', 'data-aut="excel"', 'osc')) +
+    (dueno ? '<div class="caja" style="margin-top:12px"><h2>🔗 Enlace para el inspector</h2><div class="sub">Una página de solo lectura con ese periodo, que vence sola. Se abre en cualquier celular o computadora y trae su botón para descargar.</div>' +
+      '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><label class="sub">Vence en <select id="autDias" style="border:1px solid #c9ced4;border-radius:8px;padding:7px">' +
+      [1, 3, 7, 15, 30].map(function (d) { return '<option value="' + d + '"' + (d === 7 ? ' selected' : '') + '>' + d + ' día' + (d > 1 ? 's' : '') + '</option>'; }).join('') + '</select></label>' + bt('Crear enlace', 'data-aut="enlace"') + '</div><div id="autEnlace"></div>' +
+      '<p class="nota">Cada vez que alguien lo abre queda en la Bitácora. ' + '<button type="button" class="link" data-aut="revocar">Cancelar todos los enlaces que he dado</button></p></div>' : '');
+}
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest('[data-aut]'); if (!b) return;
+  var a = b.getAttribute('data-aut');
+  if (a === 'abrir') return hojaHtml(autoridadHtml());
+  if (a === 'copiar') { var u = $('autUrl'); u.select(); try { navigator.clipboard.writeText(u.value); } catch (e) { document.execCommand('copy'); } return aviso('Enlace copiado.'); }
+  if (a === 'revocar' && !b.getAttribute('data-seguro')) { b.setAttribute('data-seguro', '1'); b.textContent = '¿Seguro? Toca otra vez para cancelarlos'; return; }
+  var d = { desde: ($('autDesde') || {}).value, hasta: ($('autHasta') || {}).value, dias: ($('autDias') || {}).value };
+  apiOk('panelAutoridad', [TOKEN, a, d], b, function (r) {
+    if (a === 'excel') { bajarB64(r.b64, r.nombre, XLSX_MIME); return aviso('Descargando el registro de jornada.'); }
+    if (a === 'enlace') { $('autEnlace').innerHTML = '<input id="autUrl" readonly value="' + esc(r.url) + '" style="width:100%;margin-top:8px;border:1px solid #c9ced4;border-radius:8px;padding:9px 10px;font:inherit">' + fila2(bt('📋 Copiar enlace', 'data-aut="copiar"', 'osc')) + '<div class="sub">Vence en ' + r.dias + ' día' + (r.dias > 1 ? 's' : '') + '.</div>'; return; }
+    aviso(r.texto);
+  });
+});
+
+/* Pendientes: autorizar horas extra por adelantado */
+var _pintaPendPrevia = PINTA.pendientes;
+PINTA.pendientes = function (r) {
+  _pintaPendPrevia(r);
+  if (!X13().autorizarExtra) return;
+  $('contenido').insertAdjacentHTML('beforeend', '<div class="grupo" id="previas"><h2>⏱️ Horas extra autorizadas por adelantado</h2><div class="caja"><div class="vacio">Cargando…</div></div></div>');
+  api('panelExtraPrevia', [TOKEN, 'lista', {}], true).then(function (x) { if (x && x.ok) { V13.prev = x; pintarPrevias(); } }).catch(function () {});
+};
+function pintarPrevias() {
+  var x = V13.prev, c = $('previas'); if (!x || !c) return;
+  var h = '<h2>⏱️ Horas extra autorizadas por adelantado</h2><div class="caja">';
+  h += x.previas.length ? x.previas.map(function (p) { return '<div class="fila"><div class="quien"><b>' + esc(p.nombre) + '</b><span>' + esc(p.dia) + ' · hasta ' + esc(p.texto) + (p.nota ? ' · ' + esc(p.nota) : '') + ' · autorizó ' + esc(p.quien) + '</span></div>' +
+    (x.puede ? '<button type="button" class="mini" data-xp="quitar:' + esc(p.chat) + ':' + esc(p.fecha) + '">Quitar</button>' : '') + '</div>'; }).join('') : '<div class="sub">No hay autorizaciones por adelantado.</div>';
+  if (x.puede) h += '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:10px">' +
+    '<label class="sub">Trabajador<br><select id="xpTrab" style="border:1px solid #c9ced4;border-radius:8px;padding:8px;min-width:180px">' + x.trabajadores.map(function (t) { return '<option value="' + esc(t.id) + '">' + esc(t.nombre) + '</option>'; }).join('') + '</select></label>' +
+    '<label class="sub">Día<br><input type="date" id="xpFecha" value="' + hoyISO() + '" min="' + hoyISO() + '" style="border:1px solid #c9ced4;border-radius:8px;padding:7px"></label>' +
+    '<label class="sub">Hasta<br><select id="xpMin" style="border:1px solid #c9ced4;border-radius:8px;padding:8px">' + [30, 60, 90, 120, 180, 240, 300, 360].map(function (m) { return '<option value="' + m + '"' + (m === 120 ? ' selected' : '') + '>' + (m < 60 ? m + ' min' : (m / 60) + ' h') + '</option>'; }).join('') + '</select></label>' +
+    '<label class="sub" style="flex:1;min-width:160px">Motivo (opcional)<br><input id="xpNota" maxlength="120" placeholder="Ej. terminar la reja de la obra" style="width:100%;border:1px solid #c9ced4;border-radius:8px;padding:8px"></label>' +
+    bt('Autorizar', 'data-xp="nueva:"', 'osc') + '</div><p class="nota">Ese día, el extra hasta esa cantidad se paga sin preguntar; lo que pase queda en «por autorizar». Queda en la Bitácora.</p>';
+  c.innerHTML = h + '</div>';
+}
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest('[data-xp]'); if (!b) return;
+  var p = b.getAttribute('data-xp').split(':'), d = p[0] === 'nueva' ? { chat: $('xpTrab').value, fecha: $('xpFecha').value, minutos: $('xpMin').value, nota: $('xpNota').value } : { chat: p[1], fecha: p[2] };
+  apiOk('panelExtraPrevia', [TOKEN, p[0], d], b, function (r) { aviso(r.texto); memoria = {}; V13.prev.previas = r.previas; pintarPrevias(); });
+});
+
+/* Ajustes: espacio en Drive y selfies viejas */
+var _pintaAjustesSelf = PINTA.ajustes;
+PINTA.ajustes = function (r) {
+  _pintaAjustesSelf(r);
+  if (!(estado.ses && estado.ses.dueno)) return;
+  $('contenido').insertAdjacentHTML('beforeend', '<div class="caja form" id="selfiesViejas"><h2>🗂️ Espacio en Drive y selfies viejas</h2><div id="espDrive" class="sub">Revisando el espacio…</div>' +
+    '<div class="sub" style="margin-top:8px">Las selfies son lo que más ocupa. Aquí puedes mandar a la papelera las de hace mucho. La checada se queda (hora, ubicación y sello); solo se va la foto.</div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px"><label class="sub">Selfies de más de <select id="selfAnios" style="border:1px solid #c9ced4;border-radius:8px;padding:7px">' +
+    [1, 2, 3, 4, 5].map(function (a) { return '<option value="' + a + '"' + (a === 3 ? ' selected' : '') + '>' + a + ' año' + (a > 1 ? 's' : '') + '</option>'; }).join('') + '</select></label>' + bt('Revisar cuántas son', 'data-sv="revisar"') + '</div><div id="selfRes"></div>' +
+    '<p class="nota">Van a la papelera de Drive: Google las borra solas a los 30 días (ahí se libera el espacio) y antes se pueden recuperar. Confirma con tu contador o abogado cuánto tiempo guardarlas.</p></div>');
+  api('panelSelfiesViejas', [TOKEN, 'espacio', {}], true).then(function (x) { var e = $('espDrive'); if (e) e.innerHTML = espacioTxt(x && x.espacio); }).catch(function () {});
+};
+function gb(b) { return b >= 1e9 ? (Math.round(b / 1e8) / 10) + ' GB' : (Math.round(b / 1e5) / 10) + ' MB'; }
+function espacioTxt(e) {
+  if (!e || !e.limite) return 'No pude leer el espacio de Drive.';
+  var c = e.pct >= 90 ? '#b42318' : e.pct >= 70 ? '#c2410c' : '#1d7a3a';
+  return '<b style="color:' + c + '">Drive: ' + gb(e.usado) + ' de ' + gb(e.limite) + ' (' + e.pct + '%)</b><div class="pista" style="height:8px;background:#eef0f2;border-radius:6px;margin-top:4px;max-width:420px"><div style="height:8px;border-radius:6px;background:' + c + ';width:' + Math.min(100, e.pct) + '%"></div></div>';
+}
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest('[data-sv]'); if (!b) return;
+  var a = b.getAttribute('data-sv'), anios = Number(($('selfAnios') || {}).value || 3);
+  if (a === 'borrar' && !b.getAttribute('data-seguro')) { b.setAttribute('data-seguro', '1'); b.textContent = '¿Seguro? Toca otra vez para mandarlas a la papelera'; return; }
+  apiOk('panelSelfiesViejas', [TOKEN, a, { anios: anios, confirmar: a === 'borrar' }], b, function (r) {
+    if (a === 'revisar') {
+      $('selfRes').innerHTML = !r.carpetas ? '<div class="confirma">No hay selfies de más de ' + anios + ' año' + (anios > 1 ? 's' : '') + '.</div>' :
+        '<div class="caja" style="margin-top:8px"><b>' + r.archivos + ' selfies (' + gb(r.bytes) + ')</b> de ' + r.trabajadores + ' trabajador' + (r.trabajadores === 1 ? '' : 'es') + ', de ' + esc(r.desde) + ' a ' + esc(r.hasta) + '.' + (r.incompleto ? ' (Son muchas: el número puede ser mayor.)' : '') +
+        fila2(bt('🗑️ Mandarlas a la papelera', 'data-sv="borrar"', 'osc')) + '</div>';
+    } else { aviso(r.texto); $('selfRes').innerHTML = '<div class="confirma">' + esc(r.texto) + '</div>' + (r.faltan ? fila2(bt('Seguir', 'data-sv="borrar"', 'osc')) : ''); var e = $('espDrive'); if (e && r.espacio) e.innerHTML = espacioTxt(r.espacio); }
+  });
+});
+
+/* ================== Reconocimiento facial en el panel ================== */
+var FAP = { p: null, base: '' };
+function faPanel(base) {
+  if (FAP.p && FAP.base === base) return FAP.p;
+  FAP.base = base;
+  FAP.p = new Promise(function (ok, mal) {
+    function redes() {
+      var m = base + 'model';
+      Promise.all([faceapi.nets.tinyFaceDetector.loadFromUri(m), faceapi.nets.faceLandmark68Net.loadFromUri(m), faceapi.nets.faceRecognitionNet.loadFromUri(m)]).then(function () { ok(true); }).catch(mal);
+    }
+    if (window.faceapi) return redes();
+    var s = document.createElement('script'); s.src = base + 'face-api.js'; s.onload = redes; s.onerror = function () { mal(new Error('No encontré face-api.js en ' + base)); };
+    document.head.appendChild(s);
+  });
+  FAP.p.catch(function () { FAP.p = null; });
+  return FAP.p;
+}
+function faDescriptor(src) {
+  var im = new Image(); im.src = src;
+  return im.decode().then(function () {
+    var opts = [[416, 0.45], [512, 0.3], [320, 0.25]];
+    return opts.reduce(function (pr, o) { return pr.then(function (rs) { return rs && rs.length ? rs : faceapi.detectAllFaces(im, new faceapi.TinyFaceDetectorOptions({ inputSize: o[0], scoreThreshold: o[1] })).withFaceLandmarks().withFaceDescriptors(); }); }, Promise.resolve(null));
+  }).then(function (rs) {
+    if (!rs.length) return null;
+    rs.sort(function (a, b) { return b.detection.box.area - a.detection.box.area; });   // la cara más grande
+    return Array.from(rs[0].descriptor);
+  });
+}
+function faDistancia(d, lista) { var m = 9; lista.forEach(function (v) { var s = 0; for (var i = 0; i < 128; i++) { var x = d[i] - v[i]; s += x * x; } m = Math.min(m, Math.sqrt(s)); }); return Math.round(m * 1000) / 1000; }
+
+/* Ajustes → Reconocimiento facial: permisos y registrar caras */
+var _pintaAjustesCara = PINTA.ajustes;
+PINTA.ajustes = function (r) {
+  _pintaAjustesCara(r);
+  if (!(estado.ses && estado.ses.dueno)) return;
+  $('contenido').insertAdjacentHTML('beforeend', '<div class="caja form" id="carasCaja"><h2>🙂 Reconocimiento facial</h2><div class="sub">Cargando…</div></div>');
+  api('panelCaras', [TOKEN, 'estado', {}], true).then(function (x) { if (x && x.ok) { V13.caras = x; pintarCaras(); } }).catch(function () {});
+};
+function pintarCaras(msg) {
+  var x = V13.caras, c = $('carasCaja'); if (!x || !c) return;
+  var h = '<h2>🙂 Reconocimiento facial</h2>';
+  if (!x.activo) h += '<div class="sub">Está apagado. Se prende arriba, en el grupo «Reconocimiento facial».</div>';
+  else if (!x.base) h += '<div class="err">Falta poner el kiosko en GitHub (Ajustes → Kioscos): los archivos del reconocimiento van en una carpeta «fa» junto a él.</div>';
+  if (x.activo && x.base) {
+    h += '<div class="sub">Archivos en <code>' + esc(x.base) + '</code> · ' + bt('Probar que cargan', 'data-cf="probar:"') + ' <span id="cfPrueba"></span></div>' +
+      '<div class="sub" style="margin-top:6px">Cada trabajador debe <b>aceptar</b> (en Telegram con el botón, o en el kiosko al poner su PIN). Luego registras su cara con su foto de perfil y sus selfies ya aprobadas.</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">' + bt('📨 Pedir permiso por Telegram a los que faltan', 'data-cf="pedirPermiso:"') + bt('🙂 Registrar a todos los que aceptaron', 'data-cf="todos:"', 'osc') + '</div>' + (msg ? '<div class="confirma">' + esc(msg) + '</div>' : '') +
+      '<div style="overflow-x:auto"><table class="tabla"><thead><tr><th>Trabajador</th><th>Permiso</th><th>Cara</th><th></th></tr></thead><tbody>' + x.gente.map(function (p) {
+        var perm = p.permiso === 'si' ? '<span style="color:#1d7a3a">✅ Aceptó</span>' : p.permiso === 'no' ? '<span style="color:#b42318">No aceptó</span>' : '<span class="sub">Sin respuesta' + (p.telegram ? '' : ' (kiosko)') + '</span>';
+        var cara = p.fotos ? '✅ ' + p.fotos + ' foto' + (p.fotos === 1 ? '' : 's') + ' · ' + esc(p.actualizado) : '—';
+        var b = p.permiso === 'si' ? bt(p.fotos ? 'Volver a registrar' : 'Registrar', 'data-cf="registrar:' + esc(p.id) + '"') + (p.fotos ? ' ' + bt('Borrar', 'data-cf="borrar:' + esc(p.id) + '"') : '') :
+          p.permiso === null && p.telegram ? bt('Pedir permiso', 'data-cf="pedirPermiso:' + esc(p.id) + '"') : '';
+        return '<tr><td>' + esc(p.nombre) + '</td><td>' + perm + '</td><td>' + cara + '</td><td style="white-space:nowrap">' + b + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+  h += '<p class="nota">Se guarda una «huella» de la cara (128 números por foto), no la foto, en la pestaña «Caras». La comparación corre en el aparato: la cara no se manda a ningún servicio. Si alguien dice que no o lo pide, se borra. Las que coinciden se aprueban solas; las demás llegan a Pendientes. Nunca impide checar. Por ley, la cara es un dato sensible: el permiso queda en Consentimientos.</p>';
+  c.innerHTML = h;
+}
+function registrarCara(id, b) {
+  var x = V13.caras;
+  return faPanel(x.base).then(function () { return new Promise(function (ok, mal) { api('panelCaras', [TOKEN, 'fotos', { id: id }]).then(ok, mal); }); }).then(function (r) {
+    if (!r || r.error) throw new Error(r ? r.error : 'Sin respuesta');
+    return r.fotos.reduce(function (pr, f) { return pr.then(function (acc) { return faDescriptor(f).then(function (d) { if (d) acc.push(d); return acc; }); }); }, Promise.resolve([]));
+  }).then(function (desc) {
+    if (!desc.length) throw new Error('No encontré una cara clara en sus fotos.');
+    // descarta fotos que no se parecen a las demás (por si una foto de perfil es de otra persona)
+    if (desc.length >= 3) desc = desc.filter(function (d, i) { var otros = desc.filter(function (_, j) { return j !== i; }); return faDistancia(d, otros) <= 0.6; });
+    return new Promise(function (ok, mal) { api('panelCaras', [TOKEN, 'guardar', { id: id, desc: desc.slice(0, 6) }]).then(ok, mal); });
+  });
+}
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest('[data-cf]'); if (!b) return;
+  var p = b.getAttribute('data-cf').split(':'), a = p[0], id = p.slice(1).join(':'), x = V13.caras;
+  function refrescar(msg) { api('panelCaras', [TOKEN, 'estado', {}], true).then(function (y) { if (y && y.ok) { V13.caras = y; pintarCaras(msg); } }); }
+  if (a === 'probar') { var t0 = Date.now(); $('cfPrueba').textContent = 'Cargando…'; return faPanel(x.base).then(function () { $('cfPrueba').innerHTML = '<span style="color:#1d7a3a">✅ Listo (' + ((Date.now() - t0) / 1000).toFixed(1) + ' s)</span>'; }, function (e) { $('cfPrueba').innerHTML = '<span style="color:#b42318">❌ ' + esc(e.message) + '. ¿Subiste la carpeta «fa» al repositorio del kiosko?</span>'; }); }
+  if (a === 'borrar' && !b.getAttribute('data-seguro')) { b.setAttribute('data-seguro', '1'); b.textContent = '¿Seguro?'; return; }
+  if (a === 'pedirPermiso' || a === 'borrar') return apiOk('panelCaras', [TOKEN, a, { id: id }], b, function (r) { aviso(r.texto); refrescar(r.texto); });
+  var lista = a === 'todos' ? x.gente.filter(function (g) { return g.permiso === 'si' && !g.fotos; }).map(function (g) { return g.id; }) : [id];
+  if (!lista.length) return aviso('No hay a quién registrar: todos los que aceptaron ya tienen su cara.');
+  b.disabled = true; var txt = b.textContent, hechos = 0, malos = [];
+  lista.reduce(function (pr, cid) {
+    return pr.then(function () { b.textContent = 'Registrando ' + (hechos + malos.length + 1) + ' de ' + lista.length + '…'; return registrarCara(cid).then(function () { hechos++; }, function (e) { malos.push((x.gente.filter(function (g) { return g.id === cid; })[0] || {}).nombre + ': ' + e.message); }); });
+  }, Promise.resolve()).then(function () {
+    b.disabled = false; b.textContent = txt;
+    var m = hechos + ' cara' + (hechos === 1 ? '' : 's') + ' registrada' + (hechos === 1 ? '' : 's') + '.' + (malos.length ? ' No se pudo: ' + malos.join(' · ') : '');
+    aviso(m); refrescar(m);
+  });
+});
+
+/* Pendientes: compara las selfies por revisar con la cara registrada y aprueba solas las que coinciden */
+var _pintaPendCara = PINTA.pendientes;
+PINTA.pendientes = function (r) {
+  _pintaPendCara(r);
+  var C13 = X13().cara, L = ((r.pendientes || {}).selfies || []);
+  if (!C13 || !C13.base || !L.length) return;
+  var conDesc = V13.carasDesc ? Promise.resolve(V13.carasDesc) : api('panelCaras', [TOKEN, 'estado', { conDesc: true }], true).then(function (x) { V13.carasDesc = {}; (x && x.gente || []).forEach(function (g) { if (g.desc && g.desc.length && g.permiso === 'si') V13.carasDesc[g.id] = g.desc; }); return V13.carasDesc; });
+  conDesc.then(function (M) {
+    var revisar = L.filter(function (s) { return M[s.chat]; });
+    if (!revisar.length) return;
+    return faPanel(C13.base).then(function () {
+      var aprobadas = 0;
+      return revisar.reduce(function (pr, s) {
+        return pr.then(function () {
+          var bot = document.querySelector('[data-acc="ok"][data-id="' + CSS.escape(s.id) + '"]'), tar = bot && bot.closest('.tarjeta'); if (!tar) return;
+          return esperarImg(tar).then(function (img) { return img ? faDescriptor(img.src) : null; }).then(function (d) {
+            var res = !d ? { r: 'sin cara' } : (function () { var x = faDistancia(d, M[s.chat]); return { d: x, r: x <= C13.umbral.ok ? 'coincide' : x <= C13.umbral.duda ? 'dudosa' : 'no' }; })();
+            var col = { coincide: '#1d7a3a', dudosa: '#8a5a00', no: '#b42318', 'sin cara': '#8a5a00' }[res.r];
+            var et = { coincide: '🙂 La cara coincide', dudosa: '🤔 Se parece, pero no estoy seguro', no: '❌ La cara NO coincide', 'sin cara': '🤔 No se ve bien la cara' }[res.r];
+            var sub = tar.querySelector('.sub'); if (sub) sub.insertAdjacentHTML('beforeend', '<br><b style="color:' + col + '">' + et + (res.d !== undefined ? ' (' + res.d + ')' : '') + '</b>');
+            if (res.r === 'coincide' && C13.auto) return new Promise(function (ok) { api('panelCaras', [TOKEN, 'aprobar', { id: s.id, d: res.d }], true).then(function (x) { if (x && x.ok) { aprobadas++; tar.style.opacity = '.45'; } ok(); }, ok); });
+          });
+        });
+      }, Promise.resolve()).then(function () { if (aprobadas) { aviso('🙂 ' + aprobadas + ' selfie' + (aprobadas === 1 ? '' : 's') + ' aprobada' + (aprobadas === 1 ? '' : 's') + ' sola' + (aprobadas === 1 ? '' : 's') + ': la cara coincide.'); memoria = {}; setTimeout(function () { if (estado.secc === 'pendientes') cargar(true); }, 2500); } });
+    });
+  }).catch(function () { /* sin modelos: se revisa a mano */ });
+};
+function esperarImg(tar) {
+  return new Promise(function (ok) { var n = 0; (function mira() { var i = tar.querySelector('.foto img'); if (i && i.complete && i.naturalWidth) return ok(i); if (++n > 60) return ok(null); setTimeout(mira, 250); })(); });
+}
+
+/* Bajar archivos del checador sin entrar a Drive (respaldos, años archivados, archivo semanal, archivos pesados) */
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest('[data-bd]'); if (!b) return;
+  var p = b.getAttribute('data-bd').split(':'), modo = p[0], id = p.slice(1).join(':');
+  apiOk('panelBajarArchivo', [TOKEN, id, modo], b, function (r) {
+    if (r.telegram) return aviso(r.texto);
+    bajarB64(r.b64, r.nombre, r.mime); aviso('Descargando ' + r.nombre + '. Si no aparece, toca «Mandármelo por Telegram».');
+  });
+});
+var _pintaAjustesArch = PINTA.ajustes;
+PINTA.ajustes = function (r) {
+  _pintaAjustesArch(r);
+  var L = r.ajustes.archivoSemanal || [];
+  if (!(estado.ses && estado.ses.dueno)) return;
+  $('contenido').insertAdjacentHTML('beforeend', '<div class="caja form" id="archivoSem"><h2>🗄️ Archivo semanal</h2>' +
+    '<div class="sub">Cada sábado se guarda la semana (lista, checadas con su sello y fotos). Aquí la bajas cuando la necesites, por ejemplo para una demanda.</div>' +
+    (L.length ? '<div class="tabla" style="margin-top:8px"><table><thead><tr><th>Semana</th><th>Archivos</th></tr></thead><tbody>' + L.map(function (s) {
+      return '<tr><td>' + esc(s.semana) + '</td><td>' + s.archivos.map(function (a) { return '<button type="button" class="mini" data-bd="bajar:' + esc(a.id) + '" style="margin:2px">⬇️ ' + esc(a.nombre) + '</button>'; }).join('') + '</td></tr>';
+    }).join('') + '</tbody></table></div>' : '<div class="vacio">Todavía no hay semanas archivadas.</div>') +
+    '<p class="nota">Si un archivo es muy pesado para el navegador, te llega por Telegram.</p></div>');
+};
 
 /*V13-FIN*/
 pintarMarca();
