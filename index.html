@@ -250,7 +250,7 @@ table.hs input{border:1px solid #c9ced4;border-radius:8px;padding:6px 8px;font:i
 <script>(function () {
   var hp = {}; (String(location.search || "").replace(/^\?/, "") + "&" + String(location.hash || "").replace(/^#/, "")).split("&").forEach(function (x) { var i = x.indexOf("="); if (i > 0) { try { hp[x.slice(0, i)] = decodeURIComponent(x.slice(i + 1)); } catch (e) {} } });
   var s = hp.s || "AKfycbxqoQUV0rG-_C2xuUH_W67jLjQ2r6pC62BuXJtBCkXNuarOX7BGz9jIRJV_vbvOfELzyQ";
-  window.__FUERA = true; window.__TOKEN_FUERA = hp.p || ""; window.__ABRIR_FUERA = String(hp.abrir || "").replace(/[^\w:.-]/g, "").slice(0, 40);
+  window.__FUERA = true; window.__TOKEN_FUERA = hp.p || ""; window.__INSP_FUERA = /^i[\w-]+\.[\w-]+$/.test(hp.i || "") ? hp.i : ""; window.__ABRIR_FUERA = String(hp.abrir || "").replace(/[^\w:.-]/g, "").slice(0, 40);
   try { window.__MARCA_FUERA = JSON.parse(localStorage.getItem("thov_marca") || "null"); } catch (e) {}
   if (hp.p) { try { history.replaceState(null, "", location.pathname + String(location.hash || "")); } catch (e) {} }
   var API = /^(https:|http:\/\/localhost)/.test(s) ? s : "https://script.google.com/macros/s/" + s + "/exec";
@@ -4904,6 +4904,44 @@ PINTA.ajustes = function (r) {
     }).join('') + '</tbody></table></div>' : '<div class="vacio">Todavía no hay semanas archivadas.</div>') +
     '<p class="nota">Si un archivo es muy pesado para el navegador, te llega por Telegram.</p></div>');
 };
+
+/* Enlace del inspector en GitHub (?i=…): página de solo lectura con el nombre y logo de la empresa, sin el panel */
+if (window.__INSP_FUERA) {
+  iniciarPanel = function () {
+    var T = window.__INSP_FUERA;
+    estado.secc = 'inspector';
+    document.title = 'Registro de jornada';
+    function llama(fn, args) { return new Promise(function (ok, mal) { var r = google.script.run.withSuccessHandler(ok).withFailureHandler(mal); r[fn].apply(r, args); }); }
+    var css = '<style>html,body{background:#f3f4f6}.ip{max-width:1100px;margin:0 auto;padding:22px 16px 40px}.ip-cab{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:6px}' +
+      '.ip-cab img{max-height:56px;max-width:180px;object-fit:contain;border-radius:8px;background:#fff;padding:4px}.ip-cab b{font-family:"Space Grotesk",Inter,sans-serif;font-size:20px}' +
+      '.ip h1{font-family:"Space Grotesk",Inter,sans-serif;font-size:24px;margin:14px 0 4px}.ip .c{background:#fff;border-radius:12px;padding:14px 16px;margin:14px 0}' +
+      '.ip td.n,.ip th.n{text-align:right;font-variant-numeric:tabular-nums}.ip .pie{color:#5a6470;font-size:13px}</style>';
+    // se dejan escondidos los elementos que los oyentes del panel buscan al tocar la página
+    function pinta(h) { document.body.innerHTML = css + '<div class="ip">' + h + '</div><div hidden><div id="mas"></div><div id="velo"></div><div id="toast"></div><div id="carga"></div><div id="hoja"></div></div>'; }
+    pinta('<div class="cargando">Cargando el registro…</div>');
+    llama('panelInspectorVer', [T]).then(function (r) {
+      if (!r || r.vencido) { pinta('<h1>Este enlace ya no sirve</h1><div class="c">Venció o fue cancelado. Pide uno nuevo a la empresa.</div>'); return; }
+      var filas = (r.dias || []).map(function (f) { return '<tr>' + f.map(function (x, i) { return '<td' + (i >= 3 && i <= 6 ? ' class="n"' : '') + '>' + esc(x) + '</td>'; }).join('') + '</tr>'; }).join('');
+      var vence = new Date(r.vence);
+      pinta('<div class="ip-cab">' + (r.logo ? '<img alt="Logo" src="' + esc(r.logo) + '">' : '') + '<b>' + esc(r.empresa) + '</b></div>' +
+        '<h1>Registro electrónico de la jornada laboral</h1><div class="sub">Del ' + esc(r.desde) + ' al ' + esc(r.hasta) + ' · LFT art. 132, fracción XXXIV</div>' +
+        '<div class="c"><b>Integridad:</b> ' + esc(r.integridad) + '<br><b>Días registrados:</b> ' + r.dias.length + ' · <b>Checadas:</b> ' + r.checadas +
+        '<div style="margin-top:12px"><button type="button" class="btn osc" id="ipExcel">⬇️ Descargar Excel</button> <span id="ipMsg" class="sub"></span></div></div>' +
+        '<div class="tabla"><table><thead><tr><th>Núm.</th><th>Trabajador</th><th>Fecha</th><th class="n">Inicio</th><th class="n">Fin</th><th class="n">Horas</th><th class="n">Comida (min)</th><th>Notas</th></tr></thead><tbody>' +
+        (filas || '<tr><td colspan="8">Sin registros en este periodo.</td></tr>') + '</tbody></table></div>' +
+        '<p class="pie">Enlace de solo lectura, sin sueldos ni fotos. Vence el ' + esc(vence.toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' })) +
+        '. Las horas se cuentan de la primera entrada a la última salida del día, menos la comida registrada.</p>');
+      document.getElementById('ipExcel').onclick = function () {
+        var b = this, m = document.getElementById('ipMsg'); b.disabled = true; m.textContent = 'Preparando el archivo…';
+        llama('panelInspectorVer', [T, 'excel']).then(function (x) {
+          b.disabled = false;
+          if (!x || x.vencido) { m.textContent = 'El enlace ya venció.'; return; }
+          bajarB64(x.b64, x.nombre, XLSX_MIME); m.textContent = 'Listo.';
+        }, function () { b.disabled = false; m.textContent = 'No se pudo conectar. Intenta otra vez.'; });
+      };
+    }, function () { pinta('<h1>Sin conexión</h1><div class="c">No se pudo cargar el registro. Revisa el internet y vuelve a abrir el enlace.</div>'); });
+  };
+}
 
 /*V13-FIN*/
 pintarMarca();
