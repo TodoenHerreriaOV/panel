@@ -1609,10 +1609,10 @@ PINTA.ajustes = function (r) {
   }).join('') + '</div>';
   // festivos
   var F = A.festivos;
-  h += '<div class="caja form"><h2>🗓️ Festivos ' + F.anio + '</h2><div class="sub">No cuentan como falta ni como día de vacaciones. El día anterior a las 6 p. m. les llega el aviso a los trabajadores.</div>' +
-    '<div class="tabla" style="margin-top:8px"><table><thead><tr><th>Día</th><th>Festivo</th><th>Regla</th><th></th></tr></thead><tbody>' + F.lista.map(function (f) {
+  h += '<div class="caja form"><h2>🗓️ Festivos ' + F.anio + '</h2><div class="sub"><b>Festivo</b>: se descansa, no cuenta como falta ni como día de vacaciones, y el día anterior a las 6 p. m. les llega el aviso. <b>Día normal</b>: se trabaja como cualquier día y, si no vienen, es falta. Toca la píldora para cambiarlo. Si alguien trabaja un festivo, se paga como diga Ajustes → Nómina.</div>' +
+    '<div class="tabla" style="margin-top:8px"><table><thead><tr><th>Día</th><th>Festivo</th><th>Regla</th><th>¿Se descansa?</th></tr></thead><tbody>' + F.lista.map(function (f) {
       return '<tr style="' + (f.pasado ? 'opacity:.6' : '') + '"><td>' + esc(f.dia) + '</td><td><b>' + esc(f.nombre) + '</b>' + (f.ley ? ' <span class="pill gris">de ley</span>' : '') + '</td><td>' + esc(f.regla) + '</td><td>' +
-        (f.ley ? '<button type="button" class="chip' + (f.activo ? ' on' : '') + '" data-aj="festLey:' + f.clave + ':' + (!f.activo) + '">' + (f.activo ? 'Cuenta' : 'No cuenta') + '</button>' :
+        (f.ley ? '<button type="button" class="chip fest14' + (f.activo ? ' on' : '') + '" data-aj="festLey:' + f.clave + ':' + (!f.activo) + '" title="' + (f.activo ? 'Se descansa: no cuenta como falta. Toca para que sea día normal.' : 'Se trabaja: si no vienen, es falta. Toca para que sea festivo.') + '">' + (f.activo ? 'Festivo' : 'Día normal') + '</button>' :
           '<button type="button" class="mini peligro" data-aj="festQuitar:' + f.i + '">Quitar</button>') + '</td></tr>';
     }).join('') + '</tbody></table></div>' +
     '<div class="form-l"><label>Agregar<select id="fsTipo"><option value="fijo">Cada año en esta fecha</option><option value="fecha">Solo una vez</option><option value="jueves">Jueves Santo (cada año)</option><option value="viernes">Viernes Santo (cada año)</option></select></label>' +
@@ -5403,7 +5403,7 @@ document.addEventListener('click', function (ev) {
 /* ================== Panel reorganizado: colores, modo oscuro de verdad, menú por grupos, buscador, Inicio, Ajustes ================== */
 
 /* ---------- Colores: variables para todo el panel ---------- */
-var TEMA14 = { empresa: '', color: '', modo: 'auto' };
+var TEMA14 = { empresa: '', color: '', modo: 'auto', lateral: 'neutra' };
 var TEMA_DEF = '#e8741e';
 var PALETA14 = [['#e8741e', 'Naranja'], ['#d92d20', 'Rojo'], ['#c11574', 'Rosa'], ['#7a5af8', 'Morado'], ['#2e6bd6', 'Azul'], ['#0e9384', 'Turquesa'], ['#1d9a4a', 'Verde'], ['#b58a00', 'Mostaza'], ['#475467', 'Gris']];
 function hexRgb(h) { h = String(h || '').replace('#', ''); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; }
@@ -5425,7 +5425,14 @@ function aplicarTema() {
   r.style.setProperty('--ac-suave', osc ? mezcla(c, '#182028', 0.78) : mezcla(c, '#ffffff', 0.86));
   var meta = document.querySelector('meta[name="theme-color"]');
   if (!meta) { meta = document.createElement('meta'); meta.name = 'theme-color'; document.head.appendChild(meta); }
-  meta.content = osc ? '#0b0f13' : '#1f262e';
+  // la barra lateral: negra de siempre o un tono muy oscuro de tu color (el texto sigue legible)
+  var L = ['--lat', '--lat2', '--lat3', '--lat-txt', '--lat-tit'];
+  if (TEMA14.lateral === 'color') {
+    var base = osc ? '#06090c' : '#0d1217', k = osc ? 0.84 : 0.74;
+    var v = [mezcla(c, base, k), mezcla(c, base, k - 0.08), mezcla(c, base, k - 0.15), mezcla(c, '#ffffff', 0.84), mezcla(c, '#ffffff', 0.55)];
+    L.forEach(function (n, i) { r.style.setProperty(n, v[i]); });
+  } else L.forEach(function (n) { r.style.removeProperty(n); });
+  meta.content = TEMA14.lateral === 'color' ? getComputedStyle(r).getPropertyValue('--lat').trim() || '#1f262e' : (osc ? '#0b0f13' : '#1f262e');
 }
 (function () {
   try { var g = JSON.parse(localStorage.getItem('thov_tema') || 'null'); if (g) TEMA14 = g; else if (localStorage.getItem('thov_oscuro') === '1') TEMA14.modo = 'oscuro'; } catch (e) { /* nada */ }
@@ -5479,13 +5486,13 @@ function recibirTema(t, delServidor) {
   if (!delServidor && Date.now() - (TEMA14.cambio || 0) < 20000) return;   // acabas de cambiarlo: no lo regreses con una respuesta vieja
   var antes = JSON.stringify(TEMA14);
   var cambio = TEMA14.cambio;
-  TEMA14 = { empresa: t.empresa || '', color: t.color || '', modo: t.modo || 'auto' };
+  TEMA14 = { empresa: t.empresa || '', color: t.color || '', modo: t.modo || 'auto', lateral: t.lateral === 'color' ? 'color' : 'neutra' };
   if (antes.replace(/,"cambio":\d+/, '') !== JSON.stringify(TEMA14)) { guardarTemaLocal(); aplicarTema(); try { repintarColores(); pintarMenuSuave(); } catch (e) { /* nada */ } }
   if (cambio) TEMA14.cambio = cambio;
 }
 function cambiarTema(datos, boton) {
   // se ve al instante; luego se guarda en tu cuenta (así lo ves igual en el celular y en la compu)
-  if (datos.accion === 'mio') { if (datos.color !== undefined) TEMA14.color = datos.color; if (datos.modo !== undefined) TEMA14.modo = datos.modo; }
+  if (datos.accion === 'mio') { if (datos.color !== undefined) TEMA14.color = datos.color; if (datos.modo !== undefined) TEMA14.modo = datos.modo; if (datos.lateral !== undefined) TEMA14.lateral = datos.lateral; }
   if (datos.accion === 'empresa') TEMA14.empresa = datos.color;
   TEMA14.cambio = Date.now();
   guardarTemaLocal(); aplicarTema(); pintarMenu();
@@ -5504,6 +5511,7 @@ document.addEventListener('click', function (ev) {
     var a = c.getAttribute('data-tema').split(':');
     if (a[0] === 'modo') cambiarTema({ accion: 'mio', modo: a[1] });
     else if (a[0] === 'mio') cambiarTema({ accion: 'mio', color: a[1] || '' });
+    else if (a[0] === 'lat') cambiarTema({ accion: 'mio', lateral: a[1] === 'color' ? 'color' : 'neutra' });
     else if (a[0] === 'empresa') cambiarTema({ accion: 'empresa', color: a[1] || '' });
   }
 }, true);
@@ -5524,6 +5532,8 @@ function coloresHtml() {
     '<div class="sub">Lo que elijas aquí es solo para ti y se guarda en tu cuenta: lo ves igual en el celular y en la computadora.</div>' +
     '<div class="aj"><div><b>Modo</b><div class="sub">«Automático» sigue al celular o la computadora (de noche se pone oscuro si así lo tienes).</div></div><div class="seg">' +
     [['auto', 'Automático'], ['claro', 'Claro'], ['oscuro', 'Oscuro']].map(function (m) { return '<button type="button" class="' + (modo === m[0] ? 'on' : '') + '" data-tema="modo:' + m[0] + '">' + m[1] + '</button>'; }).join('') + '</div></div>' +
+    '<div class="aj"><div><b>Barra lateral</b><div class="sub">«Con mi color» la pinta de un tono muy oscuro de tu color; «Neutra» la deja gris oscuro.</div></div><div class="seg">' +
+    [['neutra', 'Neutra'], ['color', 'Con mi color']].map(function (m) { return '<button type="button" class="' + ((TEMA14.lateral || 'neutra') === m[0] ? 'on' : '') + '" data-tema="lat:' + m[0] + '">' + m[1] + '</button>'; }).join('') + '</div></div>' +
     '<div class="aj" style="display:block"><b>Mi color</b><div class="sub">' + (mio ? 'Usas tu propio color.' : 'Usas el color de la empresa.') + '</div>' + muestrasHtml('mio', mio) +
     (mio ? '<button type="button" class="link" data-tema="mio:">Usar el color de la empresa</button>' : '') + '</div>';
   if (dueno) h += '<div class="aj" style="display:block"><b>Color de la empresa</b><div class="sub">Lo ven todos los encargados que no eligieron uno propio. Combínalo con tu logo.</div>' + muestrasHtml('empresa', emp) +
@@ -5752,6 +5762,8 @@ var AJ_REGLAS = [
   ['acerca', '', 'acerca de']
 ];
 var AJ14 = { cat: '', busca: '' };
+var AJ_CORTO = { kioscos: 'Kioscos', documentos: 'Documentos' };
+var PL14 = {};   // tarjetas compactas que abriste
 try { AJ14.cat = localStorage.getItem('thov_ajcat') || ''; } catch (e) { /* nada */ }
 function catNombre(c) { var x = AJ_CATS.filter(function (a) { return a[0] === c; })[0]; return x ? x[1] : c; }
 function tituloDe(el) {
@@ -5799,9 +5811,17 @@ function ordenarAjustes() {
   var hay = AJ_CATS.filter(function (x) { return lay.querySelector('[data-ajcat="' + x[0] + '"]').children.length > 1; });
   if (!hay.some(function (x) { return x[0] === AJ14.cat; })) AJ14.cat = hay.some(function (x) { return x[0] === 'empresa'; }) ? 'empresa' : (hay[0] || [''])[0];
   lay.querySelector('.aj14-nav').innerHTML = hay.map(function (x) {
-    return (x[0] === 'acerca' || x[0] === 'empresa' ? '<hr>' : '') + '<button type="button" class="' + (AJ14.cat === x[0] ? 'on' : '') + '" data-ajcat-ir="' + x[0] + '">' + ico14(x[3], 17) + '<span>' + esc(x[1]) + '</span></button>';
+    return (x[0] === 'acerca' || x[0] === 'empresa' ? '<hr>' : '') + '<button type="button" class="' + (AJ14.cat === x[0] ? 'on' : '') + '" data-ajcat-ir="' + x[0] + '">' + ico14(x[3], 17) + '<span>' + esc(AJ_CORTO[x[0]] || x[1]) + '</span></button>';
   }).join('');
+  // Registros patronales y Departamentos: arriba de su tema (compactos), no hasta abajo
+  ['cat14', 'reg14'].forEach(function (id) {
+    var el = $(id), s = el && el.parentNode;
+    if (!s || !s.getAttribute || !s.getAttribute('data-ajcat')) return;
+    var tit = s.querySelector(':scope > .aj14-tit'), desp = tit ? tit.nextSibling : s.firstChild;
+    if (el !== desp) s.insertBefore(el, desp);
+  });
   lay.querySelectorAll('[data-ajcat]').forEach(function (s) { s.hidden = s.getAttribute('data-ajcat') !== AJ14.cat; });
+  var on = lay.querySelector('.aj14-nav button.on'); if (on && on.scrollIntoView && on.offsetLeft + on.offsetWidth > on.parentNode.clientWidth) on.parentNode.scrollLeft = on.offsetLeft - 20;
   if (AJ14.busca) {
     var q = sinAcentos(AJ14.busca); AJ14.busca = '';
     var blancos = Array.prototype.slice.call(lay.querySelectorAll('[data-ajcat="' + AJ14.cat + '"] > *, [data-ajcat="' + AJ14.cat + '"] .tarjeta'));
@@ -5974,9 +5994,15 @@ document.addEventListener('click', function (ev) {
     '.ini-fila.hecho .paso-n{background:var(--ok-f);border-color:var(--ok-f);color:var(--ok-t)}.ini-fila.hecho b{text-decoration:line-through;color:var(--txt2);font-weight:500}.ini-ok{display:flex;align-items:center;gap:8px;color:var(--ok-t)}' +
     '.progreso i{background:var(--ac)}' +
     // Ajustes
-    '.aj14{display:grid;grid-template-columns:210px minmax(0,1fr);gap:20px;align-items:start}.aj14-nav{position:sticky;top:16px;display:flex;flex-direction:column;gap:2px;background:var(--sup);border-radius:12px;padding:8px;box-shadow:var(--sombra)}' +
-    '.aj14-nav button{display:flex;align-items:center;gap:9px;border:0;background:none;padding:9px 10px;border-radius:8px;font:inherit;font-size:13.5px;color:var(--txt3);text-align:left}.aj14-nav button:hover{background:var(--sup2)}' +
-    '.aj14-nav button.on{background:var(--ac-suave);color:var(--ac-txt);font-weight:600}.aj14-nav hr{border:0;border-top:1px solid var(--borde);margin:4px 6px}' +
+    // Ajustes: los temas como pestañas arriba (todo el ancho para las opciones)
+    '.aj14{display:block}.aj14-nav{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:2px;overflow-x:auto;background:var(--sup);border-radius:12px;padding:5px;box-shadow:var(--sombra);margin:0 0 16px;scrollbar-width:none}.aj14-nav::-webkit-scrollbar{display:none}' +
+    '.aj14-nav button{display:flex;align-items:center;gap:7px;border:0;background:none;padding:8px 11px;border-radius:8px;font:inherit;font-size:13.5px;color:var(--txt3);white-space:nowrap;flex:0 0 auto;position:relative}.aj14-nav button:hover{background:var(--sup2)}' +
+    '.aj14-nav button.on{background:var(--ac-suave);color:var(--ac-txt);font-weight:600}.aj14-nav button.on:after{content:"";position:absolute;left:10px;right:10px;bottom:-5px;height:3px;border-radius:3px 3px 0 0;background:var(--ac)}' +
+    '.aj14-nav hr{border:0;border-left:1px solid var(--borde);margin:6px 3px;align-self:stretch}' +
+    '@media (max-width:1440px){.aj14-nav button svg{display:none}.aj14-nav button{padding:8px 10px}}' +
+    // tarjetas de catálogo arriba y compactas
+    '.pl14:not(.abierto)>:not(h2):not(.pl14-res){display:none!important}.pl14-res{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px}.pl14-res span{flex:1 1 240px;color:var(--txt2);font-size:13.5px}.pl14-res b{color:var(--txt)}.pl14.abierto .pl14-res{margin:-2px 0 8px}' +
+    '.pl14 h2{margin-bottom:2px}' +
     '.aj14-cuerpo .tarjeta .aj{flex-wrap:wrap}.aj14-cuerpo .tarjeta .aj>:first-child{flex:1 1 200px;min-width:0}.aj14-cuerpo .tarjeta .aj select{max-width:100%}' +
     '.aj14-tit{font-family:"Space Grotesk",Inter,sans-serif;font-size:21px;margin:2px 0 14px;display:flex;align-items:center}.aj14-cuerpo .tarjetas{margin-bottom:18px}.aj14-cuerpo section>.sub{margin-bottom:12px}' +
     '.resalta{animation:resalta 2s ease}@keyframes resalta{0%,40%{box-shadow:0 0 0 3px var(--ac)}100%{box-shadow:var(--sombra)}}' +
@@ -5998,8 +6024,8 @@ document.addEventListener('click', function (ev) {
     '.mas .busca14 input{background:var(--sup2);border-color:var(--borde2);color:var(--txt)}.mas .g14-t{color:var(--txt2);padding:12px 2px 6px}' +
     '.mas-g{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.mas .mas-g button{flex-direction:column;justify-content:center;gap:6px;padding:12px 4px;border-radius:12px;background:var(--sup2);color:var(--txt);font-size:12px;text-align:center;min-height:76px}' +
     '.mas .mas-g button.activo{background:var(--ac-suave);color:var(--ac-txt);font-weight:600}.mas .mas-g button svg{color:var(--ac-txt)}' +
-    '@media (max-width:860px){.aj14{grid-template-columns:1fr;gap:10px}.aj14-nav{position:sticky;top:0;z-index:5;flex-direction:row;overflow-x:auto;border-radius:10px;padding:6px;scrollbar-width:none}.aj14-nav::-webkit-scrollbar{display:none}' +
-    '.aj14-nav hr{display:none}.aj14-nav button{white-space:nowrap;flex:0 0 auto;padding:7px 10px}.aj14-tit{font-size:18px}.ini-grid{grid-template-columns:1fr}.kpis14 .kpi i{display:none}' +
+    '@media (max-width:860px){.aj14-nav{border-radius:10px;margin-bottom:10px}' +
+    '.aj14-nav hr{display:none}.aj14-nav button{padding:7px 10px}.aj14-tit{font-size:18px}.ini-grid{grid-template-columns:1fr}.kpis14 .kpi i{display:none}' +
     '.abajo button span{max-width:72px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.velo{z-index:30}}' +
     '@media (min-width:861px){.mas{display:none!important}}' +
     '@media print{.aj14-nav,.busca14,#ini14 .ini-grid{display:none!important}.aj14{display:block}}';
@@ -6820,6 +6846,39 @@ document.addEventListener('click', function (ev) {
     }
   };
 })();
+
+/* ---------- Ajustes: Registros patronales y Departamentos compactos (una línea y «Editar») ---------- */
+function compacto14(html, id, resumen, boton, forzar) {
+  if (forzar) PL14[id] = true;
+  var abierto = PL14[id];
+  html = html.replace('<div class="caja form" id="' + id + '">', '<div class="caja form pl14' + (abierto ? ' abierto' : '') + '" id="' + id + '">');
+  var i = html.indexOf('</h2>'); if (i < 0) return html;
+  var res = '<div class="pl14-res"><span>' + resumen + '</span>' + (forzar ? '' : '<button type="button" class="btn' + (abierto ? '' : ' osc') + '" data-pl14="' + id + '">' + (abierto ? 'Cerrar' : boton) + '</button>') + '</div>';
+  return html.slice(0, i + 5) + res + html.slice(i + 5);
+}
+registrosHtml = (function (antes) {
+  return function (r) {
+    var l = r.lista || [];
+    var txt = l.length ? '<b>' + l.length + ' registro' + (l.length === 1 ? '' : 's') + '</b>: ' + l.map(function (o) { return esc(o.nombre) + ' (' + (o.principal ? 'principal, ' : '') + o.n + ' trabajador' + (o.n === 1 ? '' : 'es') + ')'; }).join(', ') :
+      'Ninguno todavía. Solo hace falta si tienes obras o sucursales con distinto registro patronal.';
+    return compacto14(antes(r), 'reg14', txt, l.length ? 'Ver y editar' : 'Agregar', !!REG.edit);
+  };
+})(registrosHtml);
+catalogosHtml = (function (antes) {
+  return function (r) {
+    var n = function (k, u, p) { var x = (r[k] || []).length; return '<b>' + x + '</b> ' + (x === 1 ? u : p); };
+    var vacio = !(r.departamentos || []).length && !(r.puestos || []).length && !(r.campos || []).length;
+    var txt = vacio ? 'Ninguno todavía. Sirven para ordenar a tu gente y filtrar reportes.' : n('departamentos', 'departamento', 'departamentos') + ' · ' + n('puestos', 'puesto', 'puestos') + ' · ' + n('campos', 'campo personalizado', 'campos personalizados');
+    return compacto14(antes(r), 'cat14', txt, vacio ? 'Agregar' : 'Editar', false);
+  };
+})(catalogosHtml);
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest('[data-pl14]'); if (!b) return;
+  var id = b.getAttribute('data-pl14'), el = $(id); if (!el) return;
+  PL14[id] = !PL14[id];
+  if (id === 'reg14' && REG.r) el.outerHTML = registrosHtml(REG.r);
+  else if (id === 'cat14' && CAT.r) el.outerHTML = catalogosHtml(CAT.r);
+});
 
 /*V14-FIN*/
 pintarMarca();
