@@ -7414,6 +7414,51 @@ document.addEventListener('click', function (ev) {   // horas extra: «Autorizar
 }, true);
 window.addEventListener('beforeunload', function (e) { if (OPT14.cola.length || OPT14.vuelo) { e.preventDefault(); e.returnValue = 'Todavía se está guardando.'; return e.returnValue; } });
 
+/* ---------- Términos de uso y aviso de privacidad de DigiCheck (el encargado los acepta una vez por versión) ---------- */
+var TDC14 = { ok: (function () { try { return localStorage.getItem('tdc_ok') || ''; } catch (e) { return ''; } })() };
+function terminosCuerpo(t) {
+  return '<h2 style="margin:0 0 4px">📜 ' + esc(t.titulo) + '</h2><div class="sub">Versión ' + esc(t.version) + ' · ' + esc(t.fecha) + '</div>' +
+    t.secciones.map(function (s) { return '<h3 style="margin:16px 0 4px;font-size:15px">' + esc(s[0]) + '</h3>' + s[1].map(function (p) { return '<p style="margin:0 0 8px;line-height:1.5">' + esc(p) + '</p>'; }).join(''); }).join('') +
+    '<p style="margin:14px 0 0"><i>' + esc(t.cierre) + '</i></p>';
+}
+function terminosVelo() {
+  var T = estado.ses && estado.ses.terminos, v = $('terminosVelo');
+  if (!T || !T.pendiente || !T.texto || TDC14.ok === T.version) { if (v) v.remove(); return; }
+  if (v) return;
+  document.body.insertAdjacentHTML('beforeend', '<div id="terminosVelo" role="dialog" aria-modal="true" aria-labelledby="tdcTit" style="position:fixed;inset:0;z-index:9999;background:rgba(15,20,25,.6);display:flex;align-items:center;justify-content:center;padding:10px">' +
+    '<div class="caja" style="max-width:680px;width:100%;max-height:94vh;display:flex;flex-direction:column;padding:0;margin:0;overflow:hidden">' +
+    '<div id="tdcTit" style="overflow:auto;padding:18px 20px">' + terminosCuerpo(T.texto) + '</div>' +
+    '<div style="border-top:1px solid #dde1e5;padding:12px 20px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">' + bt('✅ Acepto', 'data-tdc="aceptar"', 'osc') +
+    '<span class="sub" style="flex:1;min-width:200px">Si no estás de acuerdo, no uses el panel y escríbenos a ' + esc(T.texto.correo) + '.</span></div></div></div>');
+}
+var _pintarMenuTdc = pintarMenu;
+pintarMenu = function () { _pintarMenuTdc.apply(this, arguments); try { terminosVelo(); } catch (e) { /* nada */ } };
+function terminosAcercaHtml() {
+  var T = estado.ses && estado.ses.terminos; if (!T) return '';
+  return '<div style="border-top:1px solid #e4e7eb;margin-top:12px;padding-top:10px"><b>📜 Términos de uso y aviso de privacidad de ' + esc(T.proveedor) + '</b>' +
+    '<div class="sub">Versión ' + esc(T.version) + (T.aceptado ? ' · Lo aceptaste el ' + esc(T.aceptado) : TDC14.ok === T.version ? ' · Ya lo aceptaste' : ' · Todavía no lo aceptas') + '.</div>' +
+    fila2(bt('Leer', 'data-tdc="ver"')) + '</div>';
+}
+var _acercaHtmlTdc = acercaHtml;
+acercaHtml = function () { var h = _acercaHtmlTdc(); var i = h.lastIndexOf('</div>'); return h.slice(0, i) + terminosAcercaHtml() + h.slice(i); };
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest('[data-tdc]'); if (!b) return;
+  var acc = b.getAttribute('data-tdc');
+  if (acc === 'aceptar') return apiOk('panelTerminos', [TOKEN, 'aceptar'], b, function (r) {
+    var T = estado.ses && estado.ses.terminos;
+    if (T) { TDC14.ok = T.version; try { localStorage.setItem('tdc_ok', T.version); } catch (e) { /* nada */ } }
+    if (r.terminos && estado.ses) estado.ses.terminos = r.terminos;
+    var v = $('terminosVelo'); if (v) v.remove();
+    aviso(r.texto);
+  });
+  if (acc === 'ver') return apiOk('panelTerminos', [TOKEN, 'ver'], b, function (r) {
+    hojaHtml('<div style="display:flex;justify-content:flex-end">' + bt('Cerrar', 'data-cerrar') + '</div>' + terminosCuerpo(r.texto) +
+      (r.quienes ? '<h3 style="margin:18px 0 6px;font-size:15px">Quién lo ha aceptado</h3><div class="lista-datos">' + r.quienes.map(function (q) {
+        return '<span>' + esc(q.nombre) + '</span><div>' + (q.aceptado ? '✅ ' + esc(q.aceptado) : '<span style="color:#8a3f0b">Todavía no</span>') + '</div>'; }).join('') + '</div>' +
+        '<div class="sub" style="margin-top:6px">A quien falte se le pide al abrir el panel o al pedir /panel en el bot.</div>' : ''));
+  });
+});
+
 /*V14-FIN*/
 pintarMarca();
 pintarMenu();
