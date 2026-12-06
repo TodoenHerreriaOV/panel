@@ -8,7 +8,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- las letras se cargan sin detener la página: primero sale con la letra del sistema y luego cambia -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet"></noscript>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;background:#eef0f2;color:#1d232b;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-text-size-adjust:100%}
@@ -476,7 +479,7 @@ function abrirFicha(id) {
 
 var memoria = {};
 /** Después de guardar algo: lo que estaba en memoria se marca como «por actualizar» en vez de borrarse. Se sigue viendo al instante y se actualiza en seguida. */
-function memSucia() { Object.keys(memoria).forEach(function (k) { if (memoria[k]) memoria[k].sucio = true; }); }
+function memSucia() { Object.keys(memoria).forEach(function (k) { if (memoria[k]) memoria[k].sucio = true; }); if (window.PRE14) { PRE14.accion = Date.now(); preProgramar(21000); } }
 function opcionesDe(s) {
   if (s === 'semana') return { atras: estado.atras, periodo: estado.semPer };
   if (s === 'dinero') return { vista: estado.din.vista, lunes: estado.din.lunes };
@@ -4223,8 +4226,11 @@ function memVigente(s, m) {
   return true;
 }
 var V13A = { ult: {}, timer: null, guardar: null };
-function memGuardable() { return /^s\./.test(TOKEN || ''); }   // solo con usuario y contraseña (no con enlaces temporales)
-function memClave() { var h = 0, t = String(TOKEN); for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return 'thov_mem_' + h; }
+// Lo último que viste se guarda en este navegador (hasta 12 h) para mostrarlo al instante la próxima vez.
+// Con usuario y contraseña, por sesión; con el enlace de /panel (cada vez es uno nuevo), por persona: así también
+// se aprovecha al volver a abrir el panel desde el bot. Si el enlace ya no sirve, se borra todo (vencido → memBorrar).
+function memGuardable() { var t = String(TOKEN || ''); return /^s\./.test(t) || /^-?\d+\.[0-9a-z]+\.[\w-]+$/.test(t); }
+function memClave() { var t = String(TOKEN || ''); if (!/^s\./.test(t)) t = 'c' + t.split('.')[0]; var h = 0; for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return 'thov_mem_' + h; }
 (function () {   // al abrir: lo último de este navegador
   if (!memGuardable()) return;
   try {
@@ -7073,55 +7079,89 @@ empresaHtml = function (A) {
    - Si entras a un apartado que justo se está precargando, se usa esa misma carga (no se pide dos veces).
    - Primero los apartados que más usas. Los que tienen más de 15 minutos se vuelven a traer (al entrar, igual se actualiza al momento).
    - Se detiene con la pestaña escondida o tras 10 minutos sin tocar nada; sigue en cuanto vuelves. */
-var PRE14 = { vuelo: {}, primer: 0, corriendo: false, timer: null, uso: Date.now(), usos: {} };
+var PRE14 = { vuelo: {}, primer: 0, primerT: 0, corriendo: false, timer: null, uso: Date.now(), usos: {}, accion: 0 };
 try { PRE14.usos = JSON.parse(localStorage.getItem('thov_usos') || '{}') || {}; } catch (e) { PRE14.usos = {}; }
 function preClave(args) { var op = {}, o = (args && args[2]) || {}; Object.keys(o).forEach(function (k) { if (k !== 'fresco') op[k] = o[k]; }); return String(args[1]) + '|' + JSON.stringify(op); }
+/** La primera de dos promesas que salga bien (si las dos fallan, el error de la segunda). */
+function primeraBien(a, b) {
+  return new Promise(function (ok, mal) {
+    var fallas = 0, f = function (e) { if (++fallas === 2) mal(e); };
+    a.then(ok, f); b.then(ok, f);
+  });
+}
 var _api14pre = api;
 api = function (fn, args, silencioso) {
+  if (fn === 'panelLogin') return _api14pre.apply(this, arguments).then(function (r) {   // «Inicio» viene con la respuesta de entrar
+    if (r && r.datos0) { window.__DATOS0 = r.datos0; window.__DATOS0_T = Date.now(); delete r.datos0; }
+    return r;
+  });
   if (fn !== 'panelDatos' || !args) return _api14pre.apply(this, arguments);
-  var k = preClave(args), v = PRE14.vuelo[k], fresco = args[2] && args[2].fresco;
-  var self = this, a0 = arguments;
-  if (v && (!fresco || Date.now() - v.t < 4000)) return v.p.catch(function () { return _api14pre.apply(self, a0); });   // ya viene en camino: se espera esa (si falla, se pide sola)
-  PRE14.primer++;
+  if (window.__DATOS0 && args[1] === 'inicio') {   // «Inicio» ya vino dentro de la página (enlace del bot)
+    var d0 = window.__DATOS0; window.__DATOS0 = null;
+    if (d0 && !d0.error && !d0.vencido && !d0.licenciaBloqueo && Date.now() - (window.__DATOS0_T || 0) < 120000) {
+      if (d0.__ini) {   // las tarjetas de Inicio también vinieron: no hay que pedirlas aparte
+        try { INI14 = { t: Date.now(), r: d0.__ini, pidiendo: false }; localStorage.setItem('thov_ini', JSON.stringify({ t: INI14.t, r: d0.__ini })); } catch (e) { /* nada */ }
+        delete d0.__ini;
+      }
+      return Promise.resolve(d0);
+    }
+  }
+  var k = preClave(args), v = PRE14.vuelo[k], fresco = !!(args[2] && args[2].fresco);
+  // «Actualizar ahora» pide datos frescos: solo se reusa una carga que también sea fresca
+  if (v && (!fresco || v.fresco)) {
+    if (!v.lote) return v.p.catch(function () { return _api14pre('panelDatos', args, silencioso); });
+    // viene dentro de un paquete de la precarga: se pide también sola y gana la que llegue primero
+    // (el paquete trae 4 apartados y puede tardar más; lo que tú abriste va primero)
+  }
+  PRE14.primer++; PRE14.primerT = Date.now();
   var p = _api14pre.apply(this, arguments);
-  PRE14.vuelo[k] = { p: p, t: Date.now() };
+  var carrera = v && v.lote && (!fresco || v.fresco) ? v.p : null;
+  PRE14.vuelo[k] = { p: p, t: Date.now(), fresco: fresco };
   var fin = function () { if (PRE14.vuelo[k] && PRE14.vuelo[k].p === p) delete PRE14.vuelo[k]; PRE14.primer = Math.max(0, PRE14.primer - 1); preProgramar(1200); };
   p.then(fin, fin);
-  return p;
+  return carrera ? primeraBien(p, carrera) : p;
 };
 function preProgramar(ms) { clearTimeout(PRE14.timer); PRE14.timer = setTimeout(preSiguiente, ms || 0); }
 function preElegir(n) {
   var lista = SECC.map(function (x) { return x[0]; }).filter(function (s) { return s !== estado.secc && PINTA[s] && document.querySelector('[data-s="' + s + '"]'); });
   lista.sort(function (a, b) { return (PRE14.usos[b] || 0) - (PRE14.usos[a] || 0); });
+  // lo marcado «por actualizar» (después de guardar algo) se trae hasta que llevas 20 s sin guardar nada:
+  // si apruebas 10 selfies seguidas no se recarga todo 10 veces (y al entrar a cada apartado igual se actualiza al momento)
+  var calma = Date.now() - PRE14.accion > 20000;
   var out = [];
   for (var i = 0; i < lista.length && out.length < (n || 1); i++) {
     var s = lista[i], op = opcionesDe(s), m = memoria[claveMem(s, op)];
     if (PRE14.vuelo[preClave([TOKEN, s, op])]) continue;
-    if (!m || m.sucio || Date.now() - m.t > 15 * 60000 || !memVigente(s, m)) out.push(s);
+    if (!m || (m.sucio && calma) || Date.now() - m.t > 15 * 60000 || !memVigente(s, m)) out.push(s);
   }
   return out;
 }
 function preSiguiente() {
   if (!TOKEN || !estado.ses) return;
   if (document.visibilityState !== 'visible' || Date.now() - PRE14.uso > 10 * 60000) return;   // se reanuda al volver
+  if (PRE14.primer > 0 && Date.now() - PRE14.primerT > 60000) PRE14.primer = 0;              // una carga que nunca contestó no detiene todo
   if (PRE14.primer > 0 || PRE14.corriendo) { preProgramar(800); return; }
   var secs = preElegir(4);                          // de 4 en 4: Google arranca una vez por paquete
-  if (!secs.length) { preProgramar(60000); return; }  // todo al día: se revisa en un minuto
+  if (!secs.length) { preProgramar(Date.now() - PRE14.accion < 20000 ? 21000 : 60000); return; }   // todo al día: se revisa luego
+  var tok = TOKEN;
   var items = secs.map(function (s) { var op = opcionesDe(s); return { s: s, op: op, km: claveMem(s, op), kv: preClave([TOKEN, s, op]) }; });
   PRE14.corriendo = true;
-  var lote = PRE14.lotes === false ? null : _api14pre('panelDatosVarios', [TOKEN, items.map(function (x) { return { s: x.s, op: x.op }; })], true);
-  var base = lote ? lote.then(function (r) {
+  var uno = function (x) { return _api14pre('panelDatos', [tok, x.s, x.op], true).then(function (r) { var por = {}; por[x.s] = r; return por; }); };
+  var base = PRE14.lotes === false ? uno(items[0]) : _api14pre('panelDatosVarios', [tok, items.map(function (x) { return { s: x.s, op: x.op }; })], true).then(function (r) {
     if (!r || !r.lista) throw new Error('sin lista');
     var por = {}; r.lista.forEach(function (x) { por[x.s] = x.r; }); return por;
-  }).catch(function () {                              // checador viejo sin panelDatosVarios: de uno en uno
-    PRE14.lotes = false; var x = items[0], por = {};
-    return _api14pre('panelDatos', [TOKEN, x.s, x.op], true).then(function (r) { por[x.s] = r; return por; });
-  }) : _api14pre('panelDatos', [TOKEN, items[0].s, items[0].op], true).then(function (r) { var por = {}; por[items[0].s] = r; return por; });
+  }).catch(function (e) {
+    // checador viejo (todavía sin panelDatosVarios): de uno en uno. Si solo falló el internet, se reintenta luego.
+    if (/panelDatosVarios|not found|no permitido|is not defined|no se encontr/i.test(String(e && e.message || e))) { PRE14.lotes = false; return uno(items[0]); }
+    throw e;
+  });
   items.forEach(function (x) {
     var p = base.then(function (por) { if (!(x.s in por)) throw new Error('no vino'); return por[x.s]; });
-    PRE14.vuelo[x.kv] = { p: p, t: Date.now(), fondo: true };
-    p.then(function (r) { if (r && !r.error && !r.vencido && !r.licenciaBloqueo) { memoria[x.km] = { t: Date.now(), r: r }; memPersistir(); } })
-      .catch(function () { /* se vuelve a intentar en la siguiente vuelta */ })
+    PRE14.vuelo[x.kv] = { p: p, t: Date.now(), lote: true };
+    p.then(function (r) {
+      if (TOKEN !== tok) return;   // cambiaste de sesión mientras llegaba: no se guarda
+      if (r && !r.error && !r.vencido && !r.licenciaBloqueo) { memoria[x.km] = { t: Date.now(), r: r }; memPersistir(); }
+    }).catch(function () { /* se vuelve a intentar en la siguiente vuelta */ })
       .then(function () { if (PRE14.vuelo[x.kv] && PRE14.vuelo[x.kv].p === p) delete PRE14.vuelo[x.kv]; });
   });
   base.catch(function () {}).then(function () { PRE14.corriendo = false; preProgramar(300); });
@@ -7138,6 +7178,233 @@ ir = function (s) {
   document.addEventListener(ev, function () { var dormido = Date.now() - PRE14.uso > 10 * 60000; PRE14.uso = Date.now(); if (dormido) preProgramar(500); }, true);
 });
 document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') preProgramar(1500); });
+
+/* ---------- Turnos y los extras de Ajustes, también al instante ----------
+   Turnos usa su propia consulta (panelTurnos) y la precarga de los demás no la traía: ahora se trae al final de la vuelta y,
+   si ya la tienes (menos de 15 min), se ve al momento y se actualiza sin estorbar (si no cambió nada, no se repinta).
+   Los cuadritos de Ajustes (muestra del gafete, espacio en Drive, reconocimiento de caras, registros patronales, catálogos,
+   datos de prueba) se recuerdan 5 minutos; cualquier cosa que guardes los vuelve a pedir. */
+var TU14 = { t: 0, lunes: null, pidiendo: false };
+var EXTRA14 = {};
+function extraLectura14(fn, args) {
+  var a = args && args[1], b = args && args[2];
+  if (fn === 'panelGafete') return a === 'muestra' && b && !Object.keys(b).length;
+  if (fn === 'panelSelfiesViejas') return a === 'espacio';
+  if (fn === 'panelCaras') return a === 'estado' && b && !Object.keys(b).length;
+  if (fn === 'panelDemo') return a === 'ver';
+  if (fn === 'panelRegistros' || fn === 'panelCatalogos') return a && typeof a === 'object' && !Object.keys(a).length;
+  return false;
+}
+(function () {
+  var soloLeen = { panelDatos: 1, panelDatosVarios: 1, panelInicio: 1, panelFoto: 1, panelLogo: 1, panelJornada: 1, panelDetalle: 1, panelVerArchivo: 1 };
+  var a0 = api;
+  api = function (fn, args) {
+    if (extraLectura14(fn, args)) {
+      var k = fn + '|' + JSON.stringify(args.slice(1)), e = EXTRA14[k];
+      if (e && Date.now() - e.t < 5 * 60000) return Promise.resolve(JSON.parse(e.r));
+      var p0 = a0.apply(this, arguments);
+      p0.then(function (r) { if (r && !r.error && !r.vencido) EXTRA14[k] = { t: Date.now(), r: JSON.stringify(r) }; }, function () {});
+      return p0;
+    }
+    var esVer = fn === 'panelTurnos' && args && args[1] && (args[1].accion || 'ver') === 'ver';
+    if (!esVer && !soloLeen[fn]) EXTRA14 = {};   // se guardó algo: lo recordado se vuelve a pedir
+    var p = a0.apply(this, arguments);
+    if (esVer) {
+      var lunes = args[1].lunes;
+      p.then(function (r) { if (r && !r.error && !r.vencido) { TU14.t = Date.now(); TU14.lunes = lunes; } }, function () {});
+    }
+    return p;
+  };
+  var c0 = cargar;
+  cargar = function (fresco) {
+    if (estado.secc === 'turnos' && !fresco && TU.datos && TU14.lunes === TU.lunes && Date.now() - TU14.t < 15 * 60000) {
+      try { cerrarDetalle(); pintarTurnos(TU.datos); } catch (e) { return c0.apply(this, arguments); }
+      var lunes = TU.lunes, antes = JSON.stringify(TU.datos);
+      api('panelTurnos', [TOKEN, { accion: 'ver', lunes: lunes }], true).then(function (r) {
+        if (!r || r.error || r.vencido || TU.lunes !== lunes) return;
+        if (JSON.stringify(r) === antes) return;   // nada nuevo: no se repinta
+        TU.datos = r;
+        if (estado.secc !== 'turnos' || editando() || ($('velo') && $('velo').classList.contains('on'))) return;
+        pintarTurnos(r);
+      }).catch(function () { /* se queda lo que ya se ve */ });
+      return;
+    }
+    return c0.apply(this, arguments);
+  };
+  var ps0 = preSiguiente;
+  preSiguiente = function () {
+    var turnosAlDia = TU.datos && TU14.lunes === TU.lunes && Date.now() - TU14.t < 15 * 60000;
+    if (TOKEN && estado.ses && !turnosAlDia && !TU14.pidiendo && estado.secc !== 'turnos' && document.querySelector('[data-s="turnos"]') &&
+        document.visibilityState === 'visible' && Date.now() - PRE14.uso <= 10 * 60000 && !PRE14.corriendo && !(PRE14.primer > 0) && !preElegir(1).length) {
+      var tok = TOKEN, lunes = TU.lunes;
+      TU14.pidiendo = true; PRE14.corriendo = true;
+      _api14pre('panelTurnos', [tok, { accion: 'ver', lunes: lunes }], true).then(function (r) {
+        if (TOKEN !== tok || estado.secc === 'turnos' || TU.lunes !== lunes) return;
+        if (r && !r.error && !r.vencido) { TU.datos = r; TU14.t = Date.now(); TU14.lunes = lunes; }
+      }).catch(function () { /* se intenta en la siguiente vuelta */ })
+        .then(function () { TU14.pidiendo = false; PRE14.corriendo = false; preProgramar(300); });
+      return;
+    }
+    return ps0.apply(this, arguments);
+  };
+})();
+
+/* ---------- Guardar al instante (Pendientes) ----------
+   Válida / Rechazar, Aceptar, Aprobar, «Está bien» y horas extra (Autorizar / No autorizar): la tarjeta se quita en el
+   momento y se guarda por detrás, en orden (las de selfies, justificantes, olvidos y sin señal van juntas, de 5 en 5).
+   Si Google dice que no, la tarjeta vuelve con el aviso; si está ocupado o no hay internet, se reintenta solo.
+   Mientras se guarda, abajo dice «Guardando…» y si cierras la página te pregunta antes. Lo que pide escribir o elegir
+   (corregir hora, otra cantidad, solicitudes con nota) sigue como siempre. */
+var OPT14 = { cola: [], vuelo: null, ocultos: {}, lotes: true, intentos: 0, firma: '', clic: 0, luego: false, recien: false };
+var LISTA_ACC14 = { ok: 'selfies', no: 'selfies', ja: 'justificaciones', jr: 'justificaciones', ca: 'aclaraciones', cr: 'aclaraciones', ra: 'sinSenal', rr: 'sinSenal' };
+document.head.insertAdjacentHTML('beforeend', '<style>.tarjeta.opt-sale{transition:opacity .18s,transform .18s;opacity:0;transform:scale(.97);pointer-events:none}' +
+  '#optPill{position:fixed;right:12px;top:12px;background:#1f262e;color:#fff;padding:7px 13px;border-radius:999px;font-size:13px;font-weight:600;box-shadow:0 2px 10px rgba(0,0,0,.18);z-index:21;opacity:0;transform:translateY(-6px);transition:opacity .2s,transform .2s;pointer-events:none;max-width:calc(100vw - 24px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+  '#optPill.on{opacity:1;transform:none}#optPill.ok{background:#1d7a3a}@media (min-width:701px){#optPill{top:auto;bottom:18px;right:18px}}@media print{#optPill{display:none}}</style>');
+function optFiltrar(p) {
+  if (!p || !Object.keys(OPT14.ocultos).length) return p;
+  var O = OPT14.ocultos, q = Object.assign({}, p);
+  ['selfies', 'justificaciones', 'aclaraciones', 'sinSenal'].forEach(function (k) { if (q[k]) q[k] = q[k].filter(function (x) { return !O['acc:' + k + ':' + x.id]; }); });
+  if (q.raras) q.raras = q.raras.filter(function (x) { return !O['rara:' + x.clave]; });
+  if (q.extras) q.extras = q.extras.filter(function (x) { return !O['ex:' + x.clave]; });
+  return q;
+}
+function optFirma(p) {
+  p = p || {};
+  var ids = function (k, c) { return (p[k] || []).map(function (x) { return x[c]; }).join(','); };
+  return ['selfies', 'justificaciones', 'aclaraciones', 'sinSenal'].map(function (k) { return ids(k, 'id'); }).concat([ids('raras', 'clave'), ids('extras', 'clave')]).join('|');
+}
+function optIndicador() {
+  var n = OPT14.cola.length + (OPT14.vuelo ? OPT14.vuelo.length : 0), e = $('optPill');
+  if (!e) { e = document.createElement('div'); e.id = 'optPill'; e.setAttribute('role', 'status'); e.setAttribute('aria-live', 'polite'); document.body.appendChild(e); }
+  clearTimeout(optIndicador.t);
+  if (n) { var u = OPT14.cola[OPT14.cola.length - 1] || (OPT14.vuelo || [])[0]; e.textContent = (u && u.dice ? '✓ ' + u.dice + (u.nombre ? ' · ' + u.nombre.split(' ')[0] : '') + ' · ' : '') + 'guardando ' + n + '…'; e.className = 'on'; return; }
+  if (OPT14.recien) { OPT14.recien = false; e.textContent = '✓ Guardado'; e.className = 'on ok'; optIndicador.t = setTimeout(function () { e.className = ''; }, 1600); return; }
+  e.className = '';
+}
+function optQuitarTarjeta(t) {
+  if (!t) return;
+  t.classList.add('opt-sale');
+  setTimeout(function () {
+    var g = t.closest('.grupo'); t.remove();
+    if (g && !g.querySelector('.tarjeta')) g.remove();
+    else if (g) { var h = g.querySelector('h2'), n = g.querySelectorAll('.tarjeta').length; if (h) h.innerHTML = h.innerHTML.replace(/\(\d+\)(?!.*\(\d+\))/, '(' + n + ')'); }
+    var c = $('contenido');
+    if (c && estado.secc === 'pendientes' && !c.querySelector('.tarjeta, #sol14') && !c.querySelector('.vacio'))
+      c.insertAdjacentHTML('afterbegin', '<div class="caja"><div class="vacio">Todo al día. No hay nada pendiente.</div></div>');
+  }, 180);
+}
+function optEncolar(t, tarjeta, texto) {
+  if (OPT14.ocultos[t.clave]) return;
+  OPT14.ocultos[t.clave] = true; OPT14.clic = Date.now();
+  if (tarjeta) tarjeta.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
+  optQuitarTarjeta(tarjeta);
+  var p = (estado.datos.pendientes || {}).pendientes; if (p) OPT14.firma = optFirma(optFiltrar(p));
+  t.tok = TOKEN; OPT14.cola.push(t);
+  pintarMenuSuave();
+  if (texto) aviso(texto);
+  optIndicador(); optSiguiente();
+}
+function optSiguiente() {
+  // si cambiaste de sesión (saliste y entró otra persona), lo de la sesión anterior ya no se manda con la nueva
+  OPT14.cola = OPT14.cola.filter(function (x) { if (x.tok === TOKEN) return true; delete OPT14.ocultos[x.clave]; return false; });
+  if (OPT14.vuelo || !OPT14.cola.length || OPT14.espera) { optIndicador(); return; }
+  var lote, esLote = OPT14.cola[0].tipo === 'acc' && OPT14.lotes;
+  if (esLote) { lote = []; while (OPT14.cola.length && OPT14.cola[0].tipo === 'acc' && lote.length < 5) lote.push(OPT14.cola.shift()); }
+  else lote = [OPT14.cola.shift()];
+  OPT14.vuelo = lote; optIndicador();
+  var x0 = lote[0];
+  var p = esLote ? api('panelAcciones', [TOKEN, lote.map(function (x) { return { acc: x.acc, id: x.id }; })], true)
+    : x0.tipo === 'acc' ? api('panelAccion', [TOKEN, x0.acc, x0.id], true) : api(x0.fn, [TOKEN].concat(x0.args), true);
+  p.then(function (r) { optRespuesta(lote, r, esLote); }, function (e) {
+    OPT14.vuelo = null;
+    // checador que todavía no tiene panelAcciones (panel de GitHub más nuevo que el código): de una en una
+    if (esLote && /panelAcciones|not found|no permitid|is not defined|no se encontr/i.test(String(e && e.message || e))) { OPT14.lotes = false; OPT14.cola = lote.concat(OPT14.cola); return optSiguiente(); }
+    optReintentar(lote, true);
+  });
+}
+function optReintentar(lote, sinRed) {
+  OPT14.intentos++;
+  if (OPT14.intentos > (sinRed ? 4 : 6)) {   // ya no: vuelven a la lista para hacerlo a mano
+    OPT14.intentos = 0;
+    lote.forEach(function (x) { delete OPT14.ocultos[x.clave]; });
+    aviso(sinRed ? 'No se pudo guardar: revisa tu internet. Volvieron a la lista para que lo intentes otra vez.' : 'El bot sigue ocupado. Volvieron a la lista: intenta en un momento.');
+    pintarMenuSuave(); optRepintar(true); optSiguiente(); return;
+  }
+  OPT14.cola = lote.concat(OPT14.cola); OPT14.espera = true; optIndicador();
+  setTimeout(function () { OPT14.espera = false; optSiguiente(); }, Math.min(15000, 1500 * Math.pow(2, OPT14.intentos - 1)));
+}
+function optRespuesta(lote, r, esLote) {
+  OPT14.vuelo = null;
+  if (r && r.vencido) { OPT14.cola = []; OPT14.ocultos = {}; optIndicador(); vencido(); return; }
+  if (!r || (r.error && (r.ocupado || /ocupado/i.test(r.error)) && !(r.resultados && r.resultados.length))) return optReintentar(lote, !r);
+  OPT14.intentos = 0;
+  var porClave = {};
+  if (esLote) (r.resultados || []).forEach(function (y) { porClave['acc:' + LISTA_ACC14[y.acc] + ':' + y.id] = y; });
+  var errores = [], yaHechas = 0;
+  lote.forEach(function (x) {
+    var y = esLote ? (porClave[x.clave] || { error: r.error || 'No llegó respuesta.' }) : r.error ? { error: r.error } : (r.aviso && !r.ok) ? { aviso: r.aviso } : { ok: true };
+    delete OPT14.ocultos[x.clave];
+    if (y.error) { var msg = String(y.error).replace(/^No se pudo guardar:\s*/i, ''); errores.push(x.nombre ? 'lo de ' + x.nombre + ' (' + msg + ')' : msg); } else if (y.aviso) yaHechas++;
+  });
+  if (r.pendientes) {
+    estado.datos.pendientes = Object.assign({}, estado.datos.pendientes || {}, { pendientes: r.pendientes });
+    if (r.nPend !== undefined) estado.nPend = r.nPend;
+    try { var k = claveMem('pendientes', opcionesDe('pendientes')), m = memoria[k]; if (m && m.r) { m.r = Object.assign({}, m.r, { pendientes: r.pendientes, nPend: r.nPend }); m.t = Date.now(); } } catch (e) { /* nada */ }
+    estado.datos.hoy = null; memSucia();
+  }
+  pintarMenuSuave();
+  if (errores.length) aviso('No se pudo guardar ' + errores[0] + (errores.length > 1 ? ' y ' + (errores.length - 1) + ' más' : '') + '. Volvi' + (errores.length > 1 ? 'eron' : 'ó') + ' a la lista.');
+  else if (yaHechas) aviso(yaHechas === 1 ? 'Una ya la había resuelto alguien más.' : yaHechas + ' ya las había resuelto alguien más.');
+  if (!OPT14.cola.length && !errores.length) OPT14.recien = true;
+  optRepintar(errores.length > 0);
+  optSiguiente();
+}
+/* Repinta Pendientes solo si cambió lo que se ve (llegó algo nuevo o algo volvió), y no mientras tocas o escribes. */
+function optRepintar(forzar) {
+  if (forzar) OPT14.luego = true;
+  var p = (estado.datos.pendientes || {}).pendientes;
+  if (estado.secc !== 'pendientes' || !p) return;
+  if (!OPT14.luego && optFirma(optFiltrar(p)) === OPT14.firma) return;
+  OPT14.luego = true;
+  if (OPT14.cola.length || OPT14.vuelo || Date.now() - OPT14.clic < 1500 || editando()) { clearTimeout(optRepintar.t); optRepintar.t = setTimeout(function () { optRepintar(false); }, 1600); return; }
+  OPT14.luego = false;
+  var y = window.scrollY; PINTA.pendientes(estado.datos.pendientes); cargarFotos(); window.scrollTo(0, y);
+}
+(function () {
+  var pp = PINTA.pendientes;
+  PINTA.pendientes = function (r) {
+    if (r && r.pendientes) { var f = optFiltrar(r.pendientes); OPT14.firma = optFirma(f); if (f !== r.pendientes) r = Object.assign({}, r, { pendientes: f }); }
+    return pp.call(this, r);
+  };
+  var pm = pintarMenu;
+  pintarMenu = function () {   // el número de pendientes ya descuenta lo que se está guardando
+    var n = estado.nPend, k = Object.keys(OPT14.ocultos).length;
+    if (k && typeof n === 'number') estado.nPend = Math.max(0, n - k);
+    try { return pm.apply(this, arguments); } finally { estado.nPend = n; }
+  };
+  accion = function (acc, id, boton) {
+    var lista = LISTA_ACC14[acc]; if (!lista || !id) return;
+    var t = boton && boton.closest('.tarjeta'), b = t && t.querySelector('b'), nombre = b ? b.textContent.replace(/^#\d+\s*/, '').trim() : '';
+    var dice = { ok: 'Válida', no: 'Rechazada', ja: 'Aceptada', jr: 'Rechazada', ca: 'Aprobada', cr: 'Rechazada', ra: 'Aprobada', rr: 'Rechazada' }[acc];
+    optEncolar({ tipo: 'acc', acc: acc, id: String(id), clave: 'acc:' + lista + ':' + id, nombre: nombre, dice: dice }, t);
+  };
+  revisarRara = function (clave, boton) {
+    var x = (((estado.datos.pendientes || {}).pendientes || {}).raras || []).filter(function (y) { return y.clave === clave; })[0] || {};
+    optEncolar({ tipo: 'uno', fn: 'panelCorregir', args: ['revisada', '', { clave: clave, nombre: x.nombre, texto: x.dia + ' ' + x.texto }], clave: 'rara:' + clave, nombre: x.nombre || '', dice: 'Está bien' },
+      boton && boton.closest('.tarjeta'));
+  };
+})();
+document.addEventListener('click', function (ev) {   // horas extra: «Autorizar» y «No autorizar» también al instante
+  var x = ev.target.closest('[data-ex2]'); if (!x) return;
+  var p = x.getAttribute('data-ex2').split(':'), acc = p[0], clave = p.slice(1).join(':');
+  if (acc !== 'si' && acc !== 'no') return;
+  var it = (((estado.datos.pendientes || {}).pendientes || {}).extras || []).filter(function (y) { return y.clave === clave; })[0];
+  if (!it) return;
+  ev.stopImmediatePropagation(); ev.preventDefault();
+  optEncolar({ tipo: 'uno', fn: 'panelExtra', args: [{ chat: it.chat, fecha: it.fecha, minutos: it.minutos, decision: acc }], clave: 'ex:' + clave, nombre: it.nombre || '', dice: acc === 'no' ? 'No autorizadas' : 'Autorizadas' },
+    x.closest('.tarjeta'));
+}, true);
+window.addEventListener('beforeunload', function (e) { if (OPT14.cola.length || OPT14.vuelo) { e.preventDefault(); e.returnValue = 'Todavía se está guardando.'; return e.returnValue; } });
 
 /*V14-FIN*/
 pintarMarca();
