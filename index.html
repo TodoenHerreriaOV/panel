@@ -71,6 +71,7 @@ main{flex:1;min-width:0;padding:26px 30px 40px}
 .tarjeta .sub{font-size:13px;color:#5a6470}
 .tarjeta .foto{width:100%;aspect-ratio:4/3;border-radius:10px;background:#e5e8ec;object-fit:cover;display:flex;align-items:center;justify-content:center;color:#5a6470;font-size:12.5px;overflow:hidden}
 .tarjeta .foto img{width:100%;height:100%;object-fit:cover}
+.rep-foto{margin-top:10px;padding:10px;border-radius:10px;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.45);font-size:13px;line-height:1.4}.rep-foto .foto{margin-top:8px}
 .acciones{display:flex;gap:8px;margin-top:6px}
 .acciones button{flex:1;min-height:44px;border-radius:8px;font-weight:600;font-size:14px;border:1px solid #c9ced4;background:#fff;color:#1d232b}
 .acciones .si{background:#1a7f37;border-color:#1a7f37;color:#fff}
@@ -623,7 +624,10 @@ PINTA.pendientes = function (r) {
   });
   grupo('Selfies por revisar', p.selfies, function (x) {
     return '<div class="tarjeta"><div class="foto" data-foto="' + esc(x.foto) + '">Cargando foto…</div><b>' + esc(x.nombre) + '</b><div class="sub">' + esc(x.tipo) + ' · ' + esc(x.dia) + ' ' + esc(x.hora) + (x.lugar ? ' · ' + esc(x.lugar) : '') +
-      '<br>Se le pidió: <b>' + esc(x.gesto) + '</b></div>' + botones('ok', 'no', 'Válida', x.id) + '</div>';
+      '<br>Se le pidió: <b>' + esc(x.gesto) + '</b></div>' +
+      (x.rep ? '<div class="rep-foto"><b>⚠️ Foto repetida</b> · casi igual (' + esc(x.rep.parecido) + '%) a la de su ' + esc(String(x.rep.tipo || 'checada').toLowerCase()) + ' del ' + esc(x.rep.dia) + ' ' + esc(x.rep.hora) +
+        (x.rep.foto ? '<div class="foto" data-foto="' + esc(x.rep.foto) + '">Cargando la anterior…</div>' : '') + '</div>' : '') +
+      botones('ok', 'no', 'Válida', x.id) + '</div>';
   });
   grupo('Justificaciones', p.justificaciones, function (x) {
     return '<div class="tarjeta">' + (x.foto ? '<div class="foto" data-foto="' + esc(x.foto) + '">Cargando evidencia…</div>' : '') + '<b>' + esc(x.nombre) + '</b><div class="sub">' + esc(x.dia) + ' · ' + esc(x.evidencia) +
@@ -4193,17 +4197,21 @@ PINTA.personal = function (r) {
   _pintaPersonal13b(r);
   var P = r.personal; if (!P) return;
   (P.vinculos || []).forEach(function (v) {
-    $('contenido').insertAdjacentHTML('afterbegin', '<div class="caja form" style="border:2px solid #2e90fa;background:#eff8ff;margin-bottom:12px"><b>🔗 ¿Vincular con Telegram?</b>' +
-      '<div class="sub"><b>' + esc(v.nombre) + '</b> (sin celular) se registró en el bot' + (v.tel ? ' con el ' + esc(v.tel) : '') + ' · cuenta de Telegram: ' + esc(v.tg || '—') + ' · por ' + esc(v.via) + ' · ' + esc(v.fecha) + '. Si es él, conserva su historial, PIN y gafete.</div>' +
+    $('contenido').insertAdjacentHTML('afterbegin', '<div class="caja form" style="border:2px solid #2e90fa;background:#eff8ff;margin-bottom:12px"><b>' + (v.cambio ? '📱 ¿Cambió de celular?' : '🔗 ¿Vincular con Telegram?') + '</b>' +
+      (v.cambio
+        ? '<div class="sub"><b>' + esc(v.nombre) + '</b> quiere pasar su registro a otra cuenta de Telegram' + (v.tel ? ' con el ' + esc(v.tel) : '') + ' · cuenta: ' + esc(v.tg || '—') + ' · por ' + esc(v.via) + ' · ' + esc(v.fecha) + '. Si es él, conserva todo su historial, PIN y gafete, y su Telegram anterior ya no podrá checar.</div>'
+        : '<div class="sub"><b>' + esc(v.nombre) + '</b> (sin celular) se registró en el bot' + (v.tel ? ' con el ' + esc(v.tel) : '') + ' · cuenta de Telegram: ' + esc(v.tg || '—') + ' · por ' + esc(v.via) + ' · ' + esc(v.fecha) + '. Si es él, conserva su historial, PIN y gafete.</div>') +
       fila2(bt('✅ Sí, es él', 'data-vin="si:' + esc(v.chat) + '"', 'osc'), bt('❌ No', 'data-vin="no:' + esc(v.chat) + '"')) + '</div>');
   });
 };
 var _tarjetaPersona13b = tarjetaPersona;
 tarjetaPersona = function (p, P, ed) {
   var h = _tarjetaPersona13b(p, P, ed);
-  if (!p.sinCel) return h;
-  var c = V13.codVin && V13.codVin.id === p.id ? '<div class="confirma">🔗 Código: <b style="font-size:18px">' + esc(V13.codVin.codigo) + '</b><br>Que abra el bot de trabajadores y escriba <code>/vincular ' + esc(V13.codVin.codigo) + '</code>. Vale 48 horas; luego tú confirmas.</div>' : '';
-  var btn = '<div class="sub" style="margin-top:6px">📱 ¿Ya tiene celular? Pon su número con «✏️ Corregir» y que se registre en el bot; o <button type="button" class="mini" data-vin="cod:' + esc(p.id) + '">dale un código</button>.</div>' + c;
+  if (!p.id) return h;
+  var c = V13.codVin && V13.codVin.id === p.id ? '<div class="confirma">🔗 Código: <b style="font-size:18px">' + esc(V13.codVin.codigo) + '</b><br>Que abra el bot de trabajadores en ' + (p.sinCel ? 'Telegram' : '<b>su Telegram nuevo</b>') + ' y escriba <code>/vincular ' + esc(V13.codVin.codigo) + '</code>. Vale 48 horas; luego tú confirmas.</div>' : '';
+  var btn = p.sinCel
+    ? '<div class="sub" style="margin-top:6px">📱 ¿Ya tiene celular? Pon su número con «✏️ Corregir» y que se registre en el bot; o <button type="button" class="mini" data-vin="cod:' + esc(p.id) + '">dale un código</button>.</div>' + c
+    : '<div class="sub" style="margin-top:6px">📱 ¿Cambió de celular o de número y abrió otro Telegram? <button type="button" class="mini" data-vin="cod:' + esc(p.id) + '">Pasarlo a su Telegram nuevo</button></div>' + c;
   var k = h.indexOf('<div class="lista-datos">');
   return k >= 0 ? h.slice(0, k) + btn + h.slice(k) : h;
 };
