@@ -4173,7 +4173,7 @@ document.addEventListener('click', function (ev) {
   var b = ev.target.closest('[data-lic]'); if (!b) return;
   var c = ($('licClave') || {}).value || '';
   if (!c.trim()) { aviso('Pega la clave.'); return; }
-  apiOk('panelLicencia', [TOKEN, c], b, function (r) { aviso(r.texto); memoria = {}; setTimeout(function () { location.reload(); }, 1500); });
+  apiOk('panelLicencia', [TOKEN, c], b, function (r) { aviso(r.texto); setTimeout(recargarPanel, 1200); });
 });
 var _pintaAjustes13b = PINTA.ajustes;
 PINTA.ajustes = function (r) {
@@ -6925,7 +6925,7 @@ document.addEventListener('click', function (ev) {
   var b = ev.target.closest('[data-pago]');
   if (b) {
     if (b.getAttribute('data-pago') === 'planes') return abrirPlanes();
-    return apiOk('panelPago', [TOKEN, { accion: 'revisar' }], b, function (r) { aviso(r.texto); if (r.activa) { memoria = {}; setTimeout(function () { location.reload(); }, 1600); } });
+    return apiOk('panelPago', [TOKEN, { accion: 'revisar' }], b, function (r) { aviso(r.texto); if (r.activa) setTimeout(recargarPanel, 1200); });
   }
   b = ev.target.closest('[data-pagar]'); if (!b) return;
   var p = b.getAttribute('data-pagar').split('|');
@@ -7458,6 +7458,15 @@ document.addEventListener('click', function (ev) {
         '<div class="sub" style="margin-top:6px">A quien falte se le pide al abrir el panel o al pedir /panel en el bot.</div>' : ''));
   });
 });
+
+/* Volver a cargar el panel sin recargar la página: dentro de Google, location.reload() deja la página en blanco */
+function recargarPanel() {
+  memoria = {}; try { localStorage.removeItem(memClave()); } catch (e) { /* nada */ }
+  estado.datos = {}; estado.ses = null;
+  document.body.classList.remove('bloqueado14');
+  try { cerrarDetalle(); } catch (e) { /* nada */ }
+  ir('hoy');
+}
 
 /*V14-FIN*/
 pintarMarca();
