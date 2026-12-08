@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Panel</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='dgcB' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%231F6FE5'/%3E%3Cstop offset='1' stop-color='%230D3B8C'/%3E%3C/linearGradient%3E%3ClinearGradient id='dgcG' x1='0' y1='1' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%2322A447'/%3E%3Cstop offset='1' stop-color='%234CD35E'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='116' fill='url(%23dgcB)'/%3E%3Ccircle cx='256' cy='256' r='172' fill='%23fff'/%3E%3Cpath d='M256 116L256 138M396 256L374 256M256 396L256 374M116 256L138 256' stroke='%230D3B8C' stroke-width='17' stroke-linecap='round'/%3E%3Cpath d='M172 262L232 323L359 181' fill='none' stroke='url(%23dgcG)' stroke-width='49' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -7467,6 +7468,135 @@ function recargarPanel() {
   try { cerrarDetalle(); } catch (e) { /* nada */ }
   ir('hoy');
 }
+
+/* ---------- Ayuda del panel: «¿cómo se hace…?» (contesta con las fichas de ayuda; Gemini nunca ve tus datos) ---------- */
+var AYU = { abierto: false, msgs: [], esperando: false, sug: null };
+function ayudaPermiso(d) {
+  var p = String(d).split(':'), menu = function (s) { return !!document.querySelector('#menu [data-s="' + s + '"]'); };
+  if (p[0] === 's') return menu(p[1]);
+  if (p[0] === 'a') return menu('ajustes');
+  if (p[0] === 't') return menu('nomina');
+  if (p[0] === 'x') return menu('personal');
+  return false;
+}
+function ayudaEtiqueta(d) {
+  var p = String(d).split(':');
+  if (p[0] === 's') return 'Ir a ' + nombreSecc(p[1]);
+  if (p[0] === 'a') return 'Ir a Ajustes › ' + catNombre(p[1]);
+  if (p[0] === 't') return 'Ir a Nómina › ' + ({ sueldos: 'Sueldos', prestamos: 'Préstamos', adelantos: 'Adelantos' }[p[1]] || p[1]);
+  if (p[0] === 'x') return 'Abrir Importar desde Excel';
+  return d;
+}
+function ayudaIr(d) {
+  var p = String(d).split(':'), tipo = p[0], resto = p.slice(1).join(':');
+  if (window.innerWidth < 900) ayudaCerrar();
+  if (tipo === 's') ir(resto);
+  else if (tipo === 'a') { var q = resto.split(':'); AJ14.cat = q[0]; AJ14.busca = q.slice(1).join(':'); ir('ajustes'); }
+  else if (tipo === 't') { estado.dEdit = null; estado.din.vista = resto; ir('dinero'); }
+  else if (tipo === 'x') abrirImportar();
+}
+function ayudaTexto(t) { return esc(t).replace(/\n/g, '<br>'); }
+function ayudaPintar() {
+  var c = $('ayudaCaja'); if (!c) return;
+  var h = AYU.msgs.map(function (m) {
+    if (m.yo) return '<div class="ay-m yo">' + ayudaTexto(m.t) + '</div>';
+    var ir = (m.ir || []).filter(ayudaPermiso);
+    return '<div class="ay-m">' + (m.titulo ? '<b>' + esc(m.titulo) + '</b><br>' : '') + ayudaTexto(m.t) +
+      (ir.length ? '<div class="ay-ir">' + ir.map(function (d) { return '<button type="button" class="btn" data-ayir="' + esc(d) + '">' + esc(ayudaEtiqueta(d)) + ' →</button>'; }).join('') + '</div>' : '') +
+      (m.otras && m.otras.length ? '<div class="ay-otras"><span>¿O buscabas…?</span>' + m.otras.map(function (o) { return '<button type="button" data-aypreg="' + esc(o) + '">' + esc(o) + '</button>'; }).join('') + '</div>' : '') + '</div>';
+  }).join('');
+  if (!AYU.msgs.length) h = '<div class="ay-m">Hola. Pregúntame cómo se hace algo en el panel y te digo los pasos. Por ejemplo:' +
+    '<div class="ay-otras">' + (AYU.sug || []).map(function (o) { return '<button type="button" data-aypreg="' + esc(o) + '">' + esc(o) + '</button>'; }).join('') + '</div></div>';
+  if (AYU.esperando) h += '<div class="ay-m ay-esp">Buscando…</div>';
+  var l = c.querySelector('.ay-lista'); l.innerHTML = h; l.scrollTop = l.scrollHeight;
+}
+function ayudaAbrir() {
+  if (!$('ayudaCaja')) {
+    document.body.insertAdjacentHTML('beforeend', '<div id="ayudaCaja" class="ayuda14" role="dialog" aria-label="Ayuda: ¿cómo se hace…?">' +
+      '<div class="ay-cab"><b>¿Cómo se hace…?</b><button type="button" class="ay-x" data-aycerrar="1" aria-label="Cerrar">✕</button></div>' +
+      '<div class="ay-lista" aria-live="polite"></div>' +
+      '<form class="ay-form" data-ayform="1"><input id="ayudaIn" maxlength="300" placeholder="Escribe tu pregunta…" autocomplete="off" aria-label="Tu pregunta"><button type="submit" class="btn osc">Preguntar</button></form>' +
+      '<div class="ay-nota">Solo explica cómo usar el sistema; no ve tus datos. No escribas nombres ni datos personales.</div></div>');
+  }
+  AYU.abierto = true; $('ayudaCaja').classList.add('on'); $('ayudaBtn').classList.add('oculto');
+  if (!AYU.sug) api('panelAyuda', [TOKEN, ''], true).then(function (r) { if (r && r.vencido) return vencido(); AYU.sug = (r && r.sugerencias) || []; ayudaPintar(); });
+  ayudaPintar();
+  setTimeout(function () { var i = $('ayudaIn'); if (i && window.innerWidth >= 900) i.focus(); }, 50);
+}
+function ayudaCerrar() { AYU.abierto = false; var c = $('ayudaCaja'); if (c) c.classList.remove('on'); var b = $('ayudaBtn'); if (b) b.classList.remove('oculto'); }
+function ayudaPreguntar(q) {
+  q = String(q || '').trim(); if (!q || AYU.esperando) return;
+  AYU.msgs.push({ yo: true, t: q }); AYU.esperando = true; ayudaPintar();
+  api('panelAyuda', [TOKEN, q], true).then(function (r) {
+    AYU.esperando = false;
+    if (r && r.vencido) return vencido();
+    if (!r || r.error) AYU.msgs.push({ t: (r && r.error) || 'No pude contestar ahorita. Intenta otra vez.' });
+    else AYU.msgs.push({ t: r.respuesta, titulo: r.fuente === 'palabras' ? r.titulo : '', ir: r.ir, otras: r.otras });
+    if (AYU.msgs.length > 30) AYU.msgs = AYU.msgs.slice(-30);
+    ayudaPintar();
+  }).catch(function () { AYU.esperando = false; AYU.msgs.push({ t: 'No se pudo conectar. Revisa el internet.' }); ayudaPintar(); });
+}
+(function () {
+  var st = document.createElement('style');
+  st.textContent = '.ayuda14-btn{position:fixed;right:18px;bottom:18px;z-index:900;border:0;border-radius:999px;padding:12px 16px;font:600 15px Inter,sans-serif;background:var(--prim,#1d232b);color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer;display:flex;align-items:center;gap:6px}' +
+    '.ay-ico{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#fff;color:var(--prim,#1d232b);font:800 14px Inter,sans-serif}' +
+    '.ayuda14-btn.oculto,body.bloqueado14 .ayuda14-btn{display:none}' +
+    '.ayuda14{position:fixed;right:18px;bottom:18px;z-index:950;width:380px;max-width:calc(100vw - 24px);height:560px;max-height:calc(100vh - 36px);background:var(--sup,#fff);color:var(--txt,#1d232b);border:1px solid var(--borde,#dde1e5);border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.25);display:none;flex-direction:column;overflow:hidden}' +
+    '.ayuda14.on{display:flex}.ay-cab{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--borde,#dde1e5);font-size:16px}' +
+    '.ay-x{border:0;background:none;font-size:18px;cursor:pointer;color:var(--txt2,#5b6670);padding:4px 8px}' +
+    '.ay-lista{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px}' +
+    '.ay-m{align-self:flex-start;max-width:92%;background:var(--fondo,#eef0f2);border-radius:12px 12px 12px 4px;padding:10px 12px;font-size:14.5px;line-height:1.45}' +
+    '.ay-m.yo{align-self:flex-end;background:var(--ac,#e8792b);color:#fff;border-radius:12px 12px 4px 12px}.ay-esp{opacity:.7;font-style:italic}' +
+    '.ay-ir{display:flex;flex-direction:column;gap:6px;margin-top:8px;align-items:flex-start}.ay-ir .btn{font-size:14px}' +
+    '.ay-otras{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}.ay-otras span{font-size:13px;color:var(--txt2,#5b6670);width:100%}' +
+    '.ay-otras button{border:1px solid var(--borde2,#c9ced4);background:var(--sup,#fff);color:var(--txt,#1d232b);border-radius:999px;padding:6px 10px;font:500 13px Inter,sans-serif;cursor:pointer;text-align:left}' +
+    '.ay-form{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--borde,#dde1e5)}.ay-form input{flex:1;min-width:0;font:inherit;font-size:15px;padding:10px 12px;border:1px solid var(--borde2,#c9ced4);border-radius:10px;background:var(--sup,#fff);color:var(--txt,#1d232b)}' +
+    '.ay-nota{font-size:12px;color:var(--txt2,#5b6670);padding:0 12px 10px}' +
+    '@media (max-width:899px){.ayuda14-btn{bottom:84px;right:12px;padding:0;width:48px;height:48px;justify-content:center}.ayuda14-btn .ay-txt{display:none}.ayuda14-btn .ay-ico{width:26px;height:26px;font-size:16px}.ayuda14{right:0;left:0;bottom:0;width:auto;max-width:none;height:85vh;max-height:85vh;border-radius:16px 16px 0 0}}' +
+    '@media print{.ayuda14-btn,.ayuda14{display:none!important}}';
+  document.head.appendChild(st);
+  document.body.insertAdjacentHTML('beforeend', '<button type="button" id="ayudaBtn" class="ayuda14-btn" aria-label="Ayuda: ¿cómo se hace…?"><span class="ay-ico" aria-hidden="true">?</span><span class="ay-txt">Ayuda</span></button>');
+})();
+document.addEventListener('click', function (ev) {
+  if (ev.target.closest('#ayudaBtn')) return ayudaAbrir();
+  if (ev.target.closest('[data-aycerrar]')) return ayudaCerrar();
+  var b = ev.target.closest('[data-ayir]'); if (b) return ayudaIr(b.getAttribute('data-ayir'));
+  var p = ev.target.closest('[data-aypreg]'); if (p) return ayudaPreguntar(p.getAttribute('data-aypreg'));
+});
+document.addEventListener('submit', function (ev) {
+  if (!ev.target.closest('[data-ayform]')) return;
+  ev.preventDefault(); var i = $('ayudaIn'); ayudaPreguntar(i.value); i.value = '';
+});
+document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && AYU.abierto) ayudaCerrar(); });
+
+
+/* ---------- Marca DigiCheck (el sistema; el logo de la empresa sigue siendo el suyo) ---------- */
+var DGC_SVG = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512' aria-hidden='true'><defs><linearGradient id='dgcB' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#1F6FE5'/><stop offset='1' stop-color='#0D3B8C'/></linearGradient><linearGradient id='dgcG' x1='0' y1='1' x2='1' y2='0'><stop offset='0' stop-color='#22A447'/><stop offset='1' stop-color='#4CD35E'/></linearGradient></defs><rect width='512' height='512' rx='116' fill='url(#dgcB)'/><circle cx='256' cy='256' r='172' fill='#fff'/><path d='M256 116L256 138M396 256L374 256M256 396L256 374M116 256L138 256' stroke='#0D3B8C' stroke-width='17' stroke-linecap='round'/><path d='M172 262L232 323L359 181' fill='none' stroke='url(#dgcG)' stroke-width='49' stroke-linecap='round' stroke-linejoin='round'/></svg>";
+function dgcMarca(t) {
+  return '<span class="dgc" style="--t:' + (t || 30) + 'px">' + DGC_SVG + '<span><b class="dgc-n"><span>Digi</span><span>Check</span></b><small>Control de asistencia digital</small></span></span>';
+}
+(function () {
+  var st = document.createElement('style');
+  st.textContent = '.dgc{display:inline-flex;align-items:center;gap:10px;text-align:left}.dgc svg{width:var(--t);height:var(--t);flex:0 0 auto;display:block}' +
+    '.dgc-n{display:block;font:800 calc(var(--t) * .6) Inter,sans-serif;letter-spacing:-.02em;line-height:1.1}.dgc-n span:first-child{color:#0D3B8C}.dgc-n span:last-child{color:#22A447}' +
+    'html.oscuro .dgc-n span:first-child{color:#fff}html.oscuro .dgc-n span:last-child{color:#4CD35E}.dgc small{display:block;font-size:11.5px;color:var(--txt2,#5b6670);line-height:1.2}';
+  document.head.appendChild(st);
+})();
+// Acerca de: «Funciona con DigiCheck»
+var _acercaHtmlDgc = acercaHtml;
+acercaHtml = function () {
+  var h = _acercaHtmlDgc(), i = h.lastIndexOf('</div>');
+  return h.slice(0, i) + '<div style="border-top:1px solid var(--borde,#e4e7eb);margin-top:12px;padding-top:12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap"><span class="sub">Funciona con</span>' + dgcMarca(34) + '</div>' + h.slice(i);
+};
+// Términos: con la marca arriba
+var _terminosCuerpoDgc = terminosCuerpo;
+terminosCuerpo = function (t) { return '<div style="margin-bottom:12px">' + dgcMarca(34) + '</div>' + _terminosCuerpoDgc(t); };
+// Licencia vencida: la marca arriba del cuadro
+var _bloqueoDgc = pintarBloqueoLicencia;
+pintarBloqueoLicencia = function () {
+  _bloqueoDgc.apply(this, arguments);
+  var c = $('contenido').querySelector('.caja'); if (c && !c.querySelector('.dgc')) c.insertAdjacentHTML('afterbegin', '<div style="margin-bottom:12px">' + dgcMarca(36) + '</div>');
+};
 
 /*V14-FIN*/
 pintarMarca();
