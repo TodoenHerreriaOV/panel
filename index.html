@@ -255,7 +255,7 @@ table.hs input{border:1px solid #c9ced4;border-radius:8px;padding:6px 8px;font:i
 <input type="file" id="inLogo" accept="image/png,image/jpeg,image/webp" style="display:none" aria-label="Elegir logo">
 <script>(function () {
   var hp = {}; (String(location.search || "").replace(/^\?/, "") + "&" + String(location.hash || "").replace(/^#/, "")).split("&").forEach(function (x) { var i = x.indexOf("="); if (i > 0) { try { hp[x.slice(0, i)] = decodeURIComponent(x.slice(i + 1)); } catch (e) {} } });
-  var s = hp.s || "AKfycbxqoQUV0rG-_C2xuUH_W67jLjQ2r6pC62BuXJtBCkXNuarOX7BGz9jIRJV_vbvOfELzyQ";
+  var s = hp.s || "AKfycbxat93UdeyqnHae5YxsF4XqjkQHLSbRRFGaF_EYi_KGwTxt9uRUl4DQsnRBss-HBFm47Q";
   window.__FUERA = true; window.__TOKEN_FUERA = hp.p || ""; window.__INSP_FUERA = /^i[\w-]+\.[\w-]+$/.test(hp.i || "") ? hp.i : ""; window.__ABRIR_FUERA = String(hp.abrir || "").replace(/[^\w:.-]/g, "").slice(0, 40);
   try { window.__MARCA_FUERA = JSON.parse(localStorage.getItem("thov_marca") || "null"); } catch (e) {}
   if (hp.p) { try { history.replaceState(null, "", location.pathname + String(location.hash || "")); } catch (e) {} }
@@ -4011,6 +4011,7 @@ kioscosHtml = function (A) {
     if (!k.urlFuera) return;
     h = h.split('value="' + esc(k.url) + '"').join('value="' + esc(k.urlFuera) + '"').split('href="' + esc(k.url) + '"').join('href="' + esc(k.urlFuera) + '"');
   });
+  if (!A.github) return h;
   var x = '<div class="editor" id="kqFuera" style="margin-top:12px"><b>📷 Escanear el gafete en vivo (como en el cine)</b>' +
     '<div class="sub">Google no deja usar la cámara en vivo dentro de sus páginas. Para eso la página del kiosko se pone en GitHub Pages (gratis): los datos siguen yendo directo del aparato a tu Google.</div>' +
     (A.kioskoFuera ? '<div class="confirma">✅ Los kioscos abren <b>' + esc(A.kioskoFuera) + '</b>. Si cambiaste algo, vuelve a abrir el enlace en cada aparato.</div>' : '') +
@@ -4483,7 +4484,7 @@ PINTA.ajustes = function (r) {
   _pintaAjustes13c(r);
   var A = r.ajustes, dueno = estado.ses && estado.ses.dueno;
   if (!dueno) return;
-  var h = '<div class="caja form" id="panelFuera"><h2>🌐 Panel sin la barra azul de Google</h2>' +
+  var h = !A.github ? '' : '<div class="caja form" id="panelFuera"><h2>🌐 Panel sin la barra azul de Google</h2>' +
     '<div class="sub">Igual que el kiosko: pones el panel en GitHub Pages y se ve como una app, sin el aviso de Google arriba. Los enlaces que da el bot con /panel abren esa página; usuario y contraseña funcionan igual. El enlace de Google sigue sirviendo de respaldo.</div>' +
     (A.panelFuera ? '<div class="confirma">✅ Los enlaces de /panel abren <b>' + esc(A.panelFuera) + '</b></div>' : '') +
     '<ol class="sub" style="margin:6px 0 6px 18px;padding:0"><li>Descarga el archivo con el botón de abajo (se llama index.html).</li><li>En GitHub crea otro repositorio (por ejemplo «panel») y súbelo; luego Settings → Pages → main → Save.</li><li>Pega aquí la dirección (https://tuusuario.github.io/panel/) y guarda.</li></ol>' +
@@ -5894,7 +5895,7 @@ var AJ_REGLAS = [
   ['asistencia', '', 'asistencia|al checar|comida|horas extra|ley de horas extra|festivos'],
   ['nomina', '', 'nómina|reglas de pago|reportes|contpaqi|prestaciones de ley|bono de puntualidad|registros patronales'],
   ['avisos', '', 'avisos a encargados|avisos|asistente'],
-  ['sistema', '', 'modo demostración|respaldos|respaldo|estado de la hoja|panel sin la barra|claves del bot|espacio en drive|archivo semanal|licencia'],
+  ['sistema', '', 'solo soporte|modo demostración|respaldos|respaldo|estado de la hoja|panel sin la barra|claves del bot|espacio en drive|archivo semanal|licencia'],
   ['acerca', '', 'acerca de']
 ];
 var AJ14 = { cat: '', busca: '' };
@@ -7513,13 +7514,15 @@ function ayudaPintar() {
 function ayudaAbrir() {
   if (!$('ayudaCaja')) {
     document.body.insertAdjacentHTML('beforeend', '<div id="ayudaCaja" class="ayuda14" role="dialog" aria-label="Ayuda: ¿cómo se hace…?">' +
-      '<div class="ay-cab"><b>¿Cómo se hace…?</b><button type="button" class="ay-x" data-aycerrar="1" aria-label="Cerrar">✕</button></div>' +
+      '<div class="ay-cab"><b>¿Cómo se hace…?</b><a class="ay-vid" id="ayudaVid" target="_blank" rel="noopener" style="display:none">▶️ Ver videos</a><button type="button" class="ay-x" data-aycerrar="1" aria-label="Cerrar">✕</button></div>' +
       '<div class="ay-lista" aria-live="polite"></div>' +
       '<form class="ay-form" data-ayform="1"><input id="ayudaIn" maxlength="300" placeholder="Escribe tu pregunta…" autocomplete="off" aria-label="Tu pregunta"><button type="submit" class="btn osc">Preguntar</button></form>' +
       '<div class="ay-nota">Solo explica cómo usar el sistema; no ve tus datos. No escribas nombres ni datos personales.</div></div>');
   }
   AYU.abierto = true; $('ayudaCaja').classList.add('on'); $('ayudaBtn').classList.add('oculto');
-  if (!AYU.sug) api('panelAyuda', [TOKEN, ''], true).then(function (r) { if (r && r.vencido) return vencido(); AYU.sug = (r && r.sugerencias) || []; ayudaPintar(); });
+  if (!AYU.sug) api('panelAyuda', [TOKEN, ''], true).then(function (r) { if (r && r.vencido) return vencido(); AYU.sug = (r && r.sugerencias) || [];
+    var v = $('ayudaVid'); if (v && r && /^https:\/\/(www\.)?youtube\.com\//.test(r.videos || '')) { v.href = r.videos; v.style.display = ''; }
+    ayudaPintar(); });
   ayudaPintar();
   setTimeout(function () { var i = $('ayudaIn'); if (i && window.innerWidth >= 900) i.focus(); }, 50);
 }
@@ -7543,6 +7546,7 @@ function ayudaPreguntar(q) {
     '.ayuda14-btn.oculto,body.bloqueado14 .ayuda14-btn{display:none}' +
     '.ayuda14{position:fixed;right:18px;bottom:18px;z-index:950;width:380px;max-width:calc(100vw - 24px);height:560px;max-height:calc(100vh - 36px);background:var(--sup,#fff);color:var(--txt,#1d232b);border:1px solid var(--borde,#dde1e5);border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.25);display:none;flex-direction:column;overflow:hidden}' +
     '.ayuda14.on{display:flex}.ay-cab{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--borde,#dde1e5);font-size:16px}' +
+    '.ay-vid{margin-left:auto;margin-right:6px;font-size:13px;font-weight:600;text-decoration:none;color:var(--ac,#b4530f);white-space:nowrap}' +
     '.ay-x{border:0;background:none;font-size:18px;cursor:pointer;color:var(--txt2,#5b6670);padding:4px 8px}' +
     '.ay-lista{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px}' +
     '.ay-m{align-self:flex-start;max-width:92%;background:var(--fondo,#eef0f2);border-radius:12px 12px 12px 4px;padding:10px 12px;font-size:14.5px;line-height:1.45}' +
