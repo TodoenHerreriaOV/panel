@@ -766,7 +766,7 @@ function tarjetaPersona(p, P, ed) {
       ' <button type="button" class="mini" data-pe="' + campoK + '" data-id="' + esc(p.id) + '">' + (valor ? 'Cambiar' : 'Poner fecha') + '</button></div>';
     return t;
   }
-  var cumple = p.cumple ? esc(p.cumpleTxt) + (p.faltanCumple === 0 ? ' · <b>¡hoy!</b>' : ' · faltan ' + p.faltanCumple + ' días') : '';
+  var cumple = p.cumple ? esc(p.cumpleTxt) + (p.faltanCumple === 0 ? ' · <b>¡hoy!</b>' : p.faltanCumple === 1 ? ' · mañana' : ' · faltan ' + p.faltanCumple + ' días') : '';
   var ant = p.antig ? esc(p.antig) + ' <span>(desde ' + esc(p.ingreso) + ')</span>' : '';
   var obraSel = '<select data-obra="' + esc(p.id) + '" aria-label="Obra asignada de ' + esc(p.nombre) + '" style="border:1px solid #c9ced4;border-radius:8px;padding:5px 8px;font:inherit;font-size:13px;background:#fff;max-width:100%">' +
     '<option value="">Sin obra asignada</option>' + P.obras.map(function (o) { return '<option' + (p.obra === o ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') +
@@ -774,8 +774,8 @@ function tarjetaPersona(p, P, ed) {
   var h = '<div class="tarjeta"><div style="display:flex;gap:12px;align-items:center"><div style="text-align:center">' + avatar(p) + '<label class="mini" style="cursor:pointer;display:block;padding:2px 0 0">📷 Foto<input type="file" accept="image/*" data-fotoper="' + esc(p.id) + '" style="display:none"></label></div><div><button type="button" class="nomlink" data-ficha="' + esc(p.id) + '">' + esc(p.nombre) + '</button>' +
     (p.tel ? '<div class="sub"><a href="tel:' + esc(p.tel.replace(/[^\d+]/g, '')) + '">' + esc(p.tel) + '</a></div>' : '') +
     '<div class="sub">' + (p.sinCel ? 'Sin celular · ' : '') + 'PIN del kiosko <b>' + esc(p.pin || '—') + '</b> <button type="button" class="mini" data-pin="' + esc(p.id) + '">Cambiar PIN</button></div></div></div>' +
-    '<div class="lista-datos"><span>Obra</span><div>' + obraSel + (p.obraTerminada ? '<div style="color:#8a3f0b;font-size:12px">Esa obra ya terminó: elige otra obra.</div>' : '') + '</div>' +
-    campo('Cumpleaños', cumple, 'cumple', 'Sin fecha') + campo('<abbr title="Inicio de la relación laboral">Inic. rel. lab.</abbr>', ant, 'ingreso', 'Sin fecha') +
+    '<div class="lista-datos tp171"><span data-sinvocab title="Lugar de trabajo asignado">' + lugarCorto171() + '</span><div>' + obraSel + (p.obraTerminada ? '<div style="color:#8a3f0b;font-size:12px">Esa obra ya terminó: elige otra obra.</div>' : '') + '</div>' +
+    campo('Cumpleaños', cumple, 'cumple', 'Sin fecha') + campo('<abbr title="Inicio de la relación laboral">Inicio rel. lab.</abbr>', ant, 'ingreso', 'Sin fecha') +
     (p.vacaciones ? '<span>Vacaciones</span><div>' + esc(p.vacaciones) + '</div>' : '') +
     (p.herr && p.herr.length ? '<span>Herramienta</span><div>🧰 ' + esc(p.herr.join(', ')) + '</div>' : '') + '</div>' + extrasTarjeta(p, P) + expedienteHtml(p, P);
   if (mio && ed.campo === 'cumple') {
@@ -915,7 +915,7 @@ PINTA.dinero = function (r) {
         (p.dia ? '<div class="sub">' + esc(p.dia) + ' por día</div>' : '') + (p.futuro ? '<div class="sub">Próximo: <b>' + esc(p.futuro) + '</b></div>' : '') + hist;
       if (mio && ed.vista) {
         var v = ed.vista;
-        t += '<div class="editor"><div class="confirma">Antes <b>' + esc(v.antes) + '</b> → ahora <b>' + esc(v.despues) + '</b>' + (v.cambio ? ' (' + esc(v.cambio) + ')' : '') + '<br>A partir de la semana del <b>' + esc(v.desde) + '</b>.' +
+        t += '<div class="editor"><div class="confirma">Antes <b>' + esc(v.antes) + '</b> → ahora <b>' + esc(v.despues) + '</b>' + (v.cambio ? ' (' + esc(v.cambio) + ')' : '') + '<br>A partir de la semana del <b>' + esc(v.desde) + '</b>.' + (v.aviso ? '<br><b style="color:#8a3f0b">' + esc(v.aviso) + '</b>' : '') +
           (v.pasado ? '<br>⚠️ Esa semana ya pasó: si vuelves a sacar esas nóminas, saldrán con el sueldo nuevo.' : '') +
           (v.futuro ? '<br>Hasta entonces sigue con el sueldo de ahora; el cambio se pone solo cuando llegue esa semana.' : '') +
           '<br>Las semanas de antes se quedan con lo que ganaba. ¿Confirmar?</div>' +
@@ -953,7 +953,7 @@ PINTA.dinero = function (r) {
       var t = '<div class="tarjeta"' + (p.activo ? '' : ' style="opacity:.8"') + '><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>' + esc(p.nombre) + '</b><span class="pill ' + pill + '">' + esc(p.estado) + '</span></div>' +
         '<div class="sub">Prestó <b>' + esc(p.monto) + '</b>' + (p.fecha ? ' el ' + esc(p.fecha) : '') + ' · ' + esc(p.abono) + ' por semana desde ' + esc(p.primera) + (p.nota ? ' · ' + esc(p.nota) : '') + '</div>' +
         '<div class="progreso" aria-hidden="true"><i style="width:' + p.avance + '%"></i></div>' +
-        '<div class="lista-datos"><span>Pagado</span><div>' + esc(p.pagado) + '</div><span>Esta semana</span><div>' + esc(p.estaSemana) + '</div><span>Debe</span><div><b>' + esc(p.debe) + '</b>' + (p.faltan ? ' · faltan ' + p.faltan + ' semana' + (p.faltan > 1 ? 's' : '') : '') + '</div></div>' +
+        '<div class="lista-datos"><span>Pagado</span><div>' + esc(p.pagado) + '</div><span>Esta semana</span><div>' + esc(p.estaSemana) + '</div><span>Debe</span><div><b>' + esc(p.debe) + '</b>' + (p.faltan ? (p.faltan > 1 ? ' · faltan ' + p.faltan + ' semanas' : ' · falta 1 semana') : '') + '</div></div>' +
         (p.semanas.length ? '<details><summary style="font-size:13px;color:#5a6470;cursor:pointer;margin-top:6px">Abonos por semana</summary><ul class="hist">' + p.semanas.map(function (s) {
           return '<li><div>Semana del ' + esc(s.txt) + '</div><div><b>' + esc(s.abono) + '</b>' + (s.manual ? ' <span>cambiado a mano</span>' : '') + '</div></li>';
         }).join('') + '</ul></details>' : '');
@@ -1612,7 +1612,7 @@ PINTA.ajustes = function (r) {
           '</select><button type="button" class="mini" data-aj="num:' + x.clave + '">Guardar</button></span>' :
         '<span style="display:inline-flex;gap:6px;align-items:center"><input id="aj_' + x.clave + '" type="number" step="' + (x.dec ? '0.1' : '1') + '" min="' + x.min + '" max="' + x.max + '" value="' + esc(mio && ed.valor !== undefined ? ed.valor : x.valor) + '" style="width:80px;border:1px solid #c9ced4;border-radius:8px;padding:6px 8px;font:inherit">' +
           esc(x.unidad) + ' <button type="button" class="mini" data-aj="num:' + x.clave + '">Guardar</button></span>';
-      var s = '<div class="aj"><div><div style="font-weight:600;font-size:14px">' + esc(x.nombre) + '</div><div class="sub">' + esc(x.ayuda) + '</div></div><div>' + ctl + '</div></div>';
+      var s = '<div class="aj" data-ajrow="' + x.clave + '"><div><div style="font-weight:600;font-size:14px">' + esc(x.nombre) + '</div><div class="sub">' + esc(x.ayuda) + '</div></div><div>' + ctl + '</div></div>';
       if (mio && ed.vista) s += '<div class="editor"><div class="confirma">' + esc(ed.vista.nombre) + ': <b>' + esc(ed.vista.antes) + '</b> → <b>' + esc(ed.vista.ahora) + '</b>. ¿Confirmar?</div>' +
         fila2(bt('Confirmar', 'data-aj="ok:' + x.clave + '"', 'osc'), bt('Cancelar', 'data-aj="cerrar:"')) + '</div>';
       return s;
@@ -1944,7 +1944,7 @@ function obraFormHtml(ed, o) {
   if (ed.modo === 'nueva' || ed.modo === 'radio') h += '<div class="campo">Radio para checar<div class="chips" style="margin:4px 0 0">' + radios.map(function (x) { return '<button type="button" class="chip' + (r === x ? ' on' : '') + '" data-ob="r:' + x + '">' + x + ' m</button>'; }).join('') +
     '<input id="obRadio" type="number" min="50" max="1000" value="' + r + '" style="width:90px;border:1px solid #c9ced4;border-radius:18px;padding:6px 10px;font:inherit"> m</div></div>';
   if (ed.modo === 'nueva' || ed.modo === 'mover') h += '<div class="campo">Ubicación<div class="fila-b" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">' + bt('📍 Mi ubicación', 'data-ob="gps:"') +
-    '<input id="obEnlace" placeholder="Pega el enlace de Google Maps" style="flex:1;min-width:180px;border:1px solid #c9ced4;border-radius:8px;padding:8px 10px;font:inherit">' + bt('Buscar', 'data-ob="enlace:"') + '</div>' +
+    '<input id="obEnlace" placeholder="Escribe la dirección o pega el enlace de Google Maps" style="flex:1;min-width:180px;border:1px solid #c9ced4;border-radius:8px;padding:8px 10px;font:inherit">' + bt('Buscar', 'data-ob="enlace:"') + '</div>' +
     '<div class="sub" id="obUbic">' + (ed.lat ? '📍 ' + Number(ed.lat).toFixed(5) + ', ' + Number(ed.lng).toFixed(5) : 'O toca el mapa donde está la obra.') + '</div></div>';
   if (ed.modo === 'nueva' || ed.modo === 'mover' || ed.modo === 'radio') h += '<div id="mapaObra" class="mapa" role="application" aria-label="Mapa: toca para poner el punto de la obra"></div>';
   if (ed.vista) {
@@ -1988,18 +1988,28 @@ document.addEventListener('click', function (ev) {
   if (acc === 'enlace') {
     leerObra();
     var t = ($('obEnlace') || {}).value || '';
-    if (!t.trim()) { aviso('Pega el enlace de Google Maps.'); return; }
+    if (!t.trim()) { aviso('Escribe la dirección o pega el enlace de Google Maps.'); return; }
     deshabilitar(x.parentNode, true, x, 'Buscando…');
     api('panelObra', [TOKEN, 'ubicar', { enlace: t }]).then(function (r) {
       deshabilitar(x.parentNode, false, x, 'Buscar');
       if (r.error) { aviso(r.error); return; }
-      ed.lat = r.lat; ed.lng = r.lng; ed.vista = null; $('obUbic').textContent = '📍 Del enlace: ' + r.lat.toFixed(5) + ', ' + r.lng.toFixed(5) + ' (revisa que el punto esté bien)';
+      ed.lat = r.lat; ed.lng = r.lng; ed.vista = null;
+      $('obUbic').innerHTML = esc(r.direccion ? '📍 ' + r.direccion + (r.aprox ? ' (aproximado)' : '') : '📍 Del enlace: ' + r.lat.toFixed(5) + ', ' + r.lng.toFixed(5)) + ' — revisa que el punto esté bien; si no, toca el mapa donde está.' +
+        (r.opciones && r.opciones.length > 1 ? '<div class="chips" style="margin-top:6px">' + r.opciones.map(function (o, i) { return '<button type="button" class="chip' + (i ? '' : ' on') + '" data-obop="' + o.lat + ',' + o.lng + '">' + esc(o.direccion) + '</button>'; }).join('') + '</div>' : '');
       if (mapaObra) mapaObra.ponerMarca(r.lat, r.lng, true);
     }).catch(function () { deshabilitar(x.parentNode, false, x, 'Buscar'); aviso('No se pudo conectar.'); });
     return;
   }
   if (acc === 'rev' || acc === 'ok') { leerObra(); return llamarObra(ed.modo, x, acc === 'ok'); }
 });
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest('[data-obop]'); if (!b || !V10.obEd) return;
+  var p = b.getAttribute('data-obop').split(','), ed = V10.obEd;
+  ed.lat = Number(p[0]); ed.lng = Number(p[1]); ed.vista = null;
+  b.parentNode.querySelectorAll('.chip').forEach(function (c) { c.classList.toggle('on', c === b); });
+  if (mapaObra) mapaObra.ponerMarca(ed.lat, ed.lng, true);
+});
+document.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && ev.target.id === 'obEnlace') { ev.preventDefault(); var b = document.querySelector('[data-ob="enlace:"]'); if (b) b.click(); } });
 document.addEventListener('input', function (ev) { if (ev.target.id === 'obRadio' && mapaObra && V10.obEd) { V10.obEd.radio = Number(ev.target.value); V10.obEd.vista = null; mapaObra.ponerRadio(Number(ev.target.value) || 0); } });
 function llamarObra(modo, x, confirmar) {
   var ed = V10.obEd;
@@ -3664,13 +3674,15 @@ function encargadosHtml(A) {
       fila2(bt('Sí, quitar', 'data-enc="okQuitar:' + esc(e.chat) + '" style="background:#b42318;border-color:#b42318;color:#fff"'), bt('Cancelar', 'data-enc="cerrar:"')) + '</div>';
   });
   (X.invitaciones || []).forEach(function (i) {
-    h += '<div class="kq"><span style="flex:1">✉️ Invitación para <b>' + esc(i.nombre) + '</b>: <code style="font-size:15px">/admin ' + esc(i.codigo) + '</code> <span class="sub">vence ' + esc(i.vence) + (i.salarios ? ' · verá salarios' : '') + '</span></span>' +
+    h += '<div class="kq" style="flex-wrap:wrap"><span style="flex:1 1 240px;min-width:0">✉️ Invitación para <b>' + esc(i.nombre) + '</b>: <code style="font-size:15px">/admin ' + esc(i.codigo) + '</code> <span class="sub">vence ' + esc(i.vence) + (i.salarios ? ' · verá salarios' : '') + '</span></span>' +
       (i.enlace ? compartirInvHtml(i) : '<button type="button" class="mini" data-enc="copiar:' + esc(i.codigo) + '">Copiar</button>') +
-      '<button type="button" class="mini peligro" data-enc="cancelarInv:' + esc(i.codigo) + '">Cancelar</button></div>';
+      '<button type="button" class="mini peligro" data-enc="cancelarInv:' + esc(i.codigo) + '">Cancelar</button>' +
+      (i.permisos ? '<div class="sub" style="flex-basis:100%">Entra con: ' + esc(i.permisos) + '</div>' : '') + '</div>';
   });
   if (ed.modo === 'invitar') {
     h += '<div class="editor"><label>Nombre de la persona<input id="invNom" maxlength="60" placeholder="Ej. Beto Ramírez"></label>' +
-      '<label class="chk"><input type="checkbox" id="invSal"> Que también vea salarios y nómina (como dueño)</label>' +
+      '<label class="chk"><input type="checkbox" id="invSal"> Que también vea salarios y nómina (como dueño: ve y cambia todo)</label>' +
+      (typeof permInvHtml17 === 'function' ? permInvHtml17(X) : '') +
       fila2(bt('Crear invitación', 'data-enc="okInvitar:"', 'osc'), bt('Cancelar', 'data-enc="cerrar:"')) + '</div>';
   } else h += fila2(bt('+ Invitar encargado', 'data-enc="invitar:"', 'osc'));
   if (V13.invita) h += '<div class="confirma" style="margin-top:8px">✅ ' + esc(V13.invita.texto) + '</div>';
@@ -3694,7 +3706,7 @@ document.addEventListener('click', function (ev) {
   if (acc === 'nombre') { V13.encEd = { modo: 'nombre', chat: chat }; return rep(); }
   if (acc === 'quitar') { V13.encEd = { modo: 'quitar', chat: chat }; return rep(); }
   if (acc === 'copiar') { var t = '/admin ' + chat; try { navigator.clipboard.writeText(t); aviso('Copiado: ' + t); } catch (e) { aviso(t); } return; }
-  var llamada = acc === 'okInvitar' ? ['invitar', { nombre: ($('invNom') || {}).value, salarios: ($('invSal') || {}).checked }] :
+  var llamada = acc === 'okInvitar' ? ['invitar', { nombre: ($('invNom') || {}).value, salarios: ($('invSal') || {}).checked, permisos: typeof leerPermInv17 === 'function' ? leerPermInv17() : undefined }] :
     acc === 'okNombre' ? ['nombreEncargado', { chat: chat, nombre: ($('encNom') || {}).value }] :
     acc === 'okQuitar' ? ['quitarEncargado', { chat: chat }] : acc === 'sal' ? ['salariosEncargado', { chat: chat, si: p[2] === '1' }] :
     acc === 'cancelarInv' ? ['cancelarInvitacion', { codigo: chat }] : null;
@@ -4161,10 +4173,10 @@ api = function (fn, args, silencioso) {
 function licenciaHtml(L, dueno) {
   var tipo = L.tipo === 'permanente' ? 'Permanente (pago único)' : L.tipo === 'prueba' ? 'Prueba' : L.tipo === 'anual' ? 'Anual' : L.tipo === 'mensual' ? 'Mensual' : 'Por periodo';
   return '<div class="lista-datos"><span>Estado</span><div><b>' + (L.estado === 'activa' ? '✅ Activa' : L.estado === 'vencida' ? '⛔ Vencida' : '⛔ Cancelada') + '</b></div>' +
-    '<span>Tipo</span><div>' + tipo + '</div>' + (L.vence ? '<span>Vence</span><div>' + esc(fechaBonitaISO(L.vence)) + (L.faltan !== null && L.faltan >= 0 ? ' (faltan ' + L.faltan + ' días)' : '') + '</div>' : '') +
+    '<span>Plan</span><div>' + tipo + '</div>' + (L.vence ? '<span>Vence</span><div>' + esc(fechaBonitaISO(L.vence)) + (L.faltan !== null && L.faltan >= 0 ? ' (' + (L.faltan === 0 ? 'vence hoy' : L.faltan === 1 ? 'falta 1 día' : 'faltan ' + L.faltan + ' días') + ')' : '') + '</div>' : '') +
     '<span>Trabajadores</span><div>' + (L.limite ? 'Hasta ' + L.limite + ' activos' : 'Sin límite') + '</div><span>ID de esta instalación</span><div><code>' + esc(L.id || '') + '</code></div></div>' +
-    (dueno ? '<label style="display:block;margin-top:10px;font-size:13px">Pegar clave de licencia<textarea id="licClave" rows="2" style="width:100%;border:1px solid #c9ced4;border-radius:8px;padding:8px;font:inherit;font-size:12px" placeholder="THL1.…"></textarea></label>' +
-      fila2(bt('Guardar licencia', 'data-lic="1"', 'osc')) : '<div class="sub">La licencia la pone quien ve salarios.</div>');
+    (dueno ? '<details class="lic-clave"' + (estado.ses && estado.ses.cobro ? '' : ' open') + '><summary>🔑 Tengo una clave de licencia</summary><label style="display:block;margin-top:8px;font-size:13px">Pega aquí la clave que te mandamos<textarea id="licClave" rows="2" style="width:100%;border:1px solid #c9ced4;border-radius:8px;padding:8px;font:inherit;font-size:12px" placeholder="THL1.…"></textarea></label>' +
+      fila2(bt('Guardar licencia', 'data-lic="1"', 'osc')) + '</details>' : '<div class="sub">La licencia la pone quien ve salarios.</div>');
 }
 function pintarBloqueoLicencia(B) {
   encabezado('', 'Licencia');
@@ -4181,7 +4193,7 @@ var _pintaAjustes13b = PINTA.ajustes;
 PINTA.ajustes = function (r) {
   _pintaAjustes13b(r);
   var L = r.ajustes.licencia;
-  if (L && L.usa) $('contenido').insertAdjacentHTML('afterbegin', '<div class="caja form" id="licencia"><h2>🔑 Licencia</h2>' + licenciaHtml(L, estado.ses && estado.ses.dueno) + '</div>');
+  if (L && L.usa && estado.ses && estado.ses.dueno) $('contenido').insertAdjacentHTML('afterbegin', '<div class="caja form" id="licencia"><h2>🔑 Licencia</h2>' + licenciaHtml(L, estado.ses && estado.ses.dueno) + '</div>');
 };
 var _pintarMenu13 = pintarMenu;
 pintarMenu = function () {
@@ -4190,7 +4202,7 @@ pintarMenu = function () {
   if (ya) ya.remove();
   if (!L || L.estado !== 'activa' || L.faltan === null || L.faltan > 7) return;
   var c = $('contenido'); if (!c) return;
-  c.insertAdjacentHTML('beforebegin', '<div id="avisoLic" class="caja" style="border:2px solid #f2b705;background:#fffbea;padding:10px 14px;margin-bottom:10px">⏳ ' + (L.tipo === 'prueba' ? 'La prueba' : 'La licencia') + ' vence ' + (L.faltan === 0 ? '<b>hoy</b>' : 'en <b>' + L.faltan + ' día' + (L.faltan === 1 ? '' : 's') + '</b>') + ' (' + esc(fechaBonitaISO(L.vence)) + '). Para renovarla: Ajustes → Licencia o escribe a soporte.</div>');
+  c.insertAdjacentHTML('beforebegin', '<div id="avisoLic" class="caja" style="border:2px solid #f2b705;background:#fffbea;padding:10px 14px;margin-bottom:10px">⏳ ' + (L.tipo === 'prueba' ? 'La prueba' : 'La licencia') + ' vence ' + (L.faltan === 0 ? '<b>hoy</b>' : 'en <b>' + L.faltan + ' día' + (L.faltan === 1 ? '' : 's') + '</b>') + ' (' + esc(fechaBonitaISO(L.vence)) + '). Para renovarla: Ajustes → Mi plan, o escribe a soporte.</div>');
 };
 
 /* ---------- Administrar personal: vincular «sin celular» con Telegram ---------- */
@@ -4213,8 +4225,8 @@ tarjetaPersona = function (p, P, ed) {
   var c = V13.codVin && V13.codVin.id === p.id ? '<div class="confirma">🔗 Código: <b style="font-size:18px">' + esc(V13.codVin.codigo) + '</b><br>Que abra el bot de trabajadores en ' + (p.sinCel ? 'Telegram' : '<b>su Telegram nuevo</b>') + ' y escriba <code>/vincular ' + esc(V13.codVin.codigo) + '</code>. Vale 48 horas; luego tú confirmas.</div>' : '';
   var btn = p.sinCel
     ? '<div class="sub" style="margin-top:6px">📱 ¿Ya tiene celular? Pon su número con «✏️ Corregir» y que se registre en el bot; o <button type="button" class="mini" data-vin="cod:' + esc(p.id) + '">dale un código</button>.</div>' + c
-    : '<div class="sub" style="margin-top:6px">📱 ¿Cambió de celular o de número y abrió otro Telegram? <button type="button" class="mini" data-vin="cod:' + esc(p.id) + '">Pasarlo a su Telegram nuevo</button></div>' + c;
-  var k = h.indexOf('<div class="lista-datos">');
+    : '<div class="sub cel171"><button type="button" class="mini" data-vin="cod:' + esc(p.id) + '" title="Si cambió de celular o de número y abrió otro Telegram: le das un código, lo escribe en el bot y conserva su historial, PIN y gafete.">📱 Cambió de celular</button></div>' + c;
+  var k = h.indexOf('<div class="lista-datos');
   return k >= 0 ? h.slice(0, k) + btn + h.slice(k) : h;
 };
 document.addEventListener('click', function (ev) {
@@ -4692,8 +4704,12 @@ PINTA.horarios = function (r) {
   _pintaHorariosLey(r);
   api('panelJornada', [TOKEN, ''], true).then(function (j) {
     if (!j || !j.ok || !j.horarios || !j.horarios.length || estado.secc !== 'horarios' || $('avisoLey')) return;
-    $('contenido').insertAdjacentHTML('afterbegin', '<div class="caja" id="avisoLey" style="border-left:4px solid #c2410c"><b>⚖️ ' + j.horarios.length + ' horario' + (j.horarios.length === 1 ? '' : 's') + ' pasa' + (j.horarios.length === 1 ? '' : 'n') + ' de ' + j.anioSig.jornada + ' h por semana</b>, el máximo de ' + j.anioSig.anio + ': ' +
-      j.horarios.map(function (x) { return esc(x.nombre) + ' (' + x.horas + ' h)'; }).join(', ') + '. Lo que pase de la jornada contará como horas extra.</div>');
+    var ya = j.horarios.filter(function (x) { return x.ahora; }), luego = j.horarios.filter(function (x) { return !x.ahora; });
+    var lista = function (l) { return l.map(function (x) { return esc(x.nombre) + ' (' + x.horas + ' h)'; }).join(', '); };
+    var n = function (l) { return l.length + ' horario' + (l.length === 1 ? '' : 's'); }, hoyA = j.anioSig.anio - 1, topeHoy = (j.horarios[0] || {}).topeAhora;
+    $('contenido').insertAdjacentHTML('afterbegin', '<div class="caja" id="avisoLey" style="border-left:4px solid #c2410c">' +
+      (ya.length ? '<div><b>⚖️ ' + n(ya) + ' ya pasa' + (ya.length === 1 ? '' : 'n') + ' de ' + topeHoy + ' h por semana</b>, el máximo de ' + hoyA + ': ' + lista(ya) + '. Lo que pase de la jornada cuenta como horas extra desde hoy' + (j.anioSig.jornada < topeHoy ? ', y desde el 1 de enero el máximo baja a ' + j.anioSig.jornada + ' h' : '') + '.</div>' : '') +
+      (luego.length ? '<div' + (ya.length ? ' style="margin-top:6px"' : '') + '><b>📅 Desde el 1 de enero de ' + j.anioSig.anio + ', ' + n(luego) + ' pasará' + (luego.length === 1 ? '' : 'n') + ' de ' + j.anioSig.jornada + ' h por semana</b> (hoy el máximo es ' + topeHoy + ' h): ' + lista(luego) + '. Ajústalos antes o eso contará como horas extra.</div>' : '') + '</div>');
   }).catch(function () {});
 };
 
@@ -5187,7 +5203,7 @@ function tipoNominaEditor(p, ed) {
   var op = [['semanal', 'Semanal'], ['catorcenal', 'Catorcenal (cada 2 semanas)'], ['quincenal', 'Quincenal (1–15 y 16–fin de mes)']];
   if (ed.vista) {
     var v = ed.vista;
-    return '<div class="editor"><div class="confirma"><b>' + esc(v.nombre) + '</b>: ' + esc(v.antes) + ' → <b>' + esc(v.despues) + '</b>, a partir de la <b>' + esc(v.desde) + '</b>.' +
+    return '<div class="editor"><div class="confirma"><b>' + esc(v.nombre) + '</b>: ' + esc(v.antes) + ' → <b>' + esc(v.despues) + '</b>, a partir de la <b>' + esc(v.desde) + '</b>.' + (v.aviso ? '<br><b style="color:#8a3f0b">' + esc(v.aviso) + '</b>' : '') +
       (v.ajustada ? '<br>(Se movió al inicio de esa ' + esc(v.unidad) + '.)' : '') + (v.transicion ? '<br>' + esc(v.transicion) : '') +
       (v.pasado ? '<br>⚠️ Esa fecha ya pasó: las nóminas desde entonces se vuelven a calcular con el tipo nuevo.' : '') +
       '<br>Sueldo ahora: ' + esc(v.sueldoAntes) + '.</div>' +
@@ -5437,7 +5453,7 @@ function cargarCQ(extra, boton) {
     if (boton) boton.disabled = false;
     if (!r || r.vencido) { if (r && r.vencido) vencido(); return; }
     if (r.error && !r.ok) { aviso(r.error); if (!CQ.datos) $('contenido').innerHTML = '<div class="caja"><div class="vacio">' + esc(r.error) + '</div></div>'; return r; }
-    if (r.archivo) { bajarB64(r.archivo.b64, r.archivo.nombre, 'text/plain'); aviso('Descargado: ' + r.archivo.nombre); return r; }
+    if (r.archivo) { bajarB64(r.archivo.b64, r.archivo.nombre, r.archivo.mime || 'text/plain'); aviso('Descargado: ' + r.archivo.nombre); return r; }
     CQ.datos = r; CQ.tipo = r.tipo; CQ.atras = r.atras;
     if (estado.secc === 'contpaqi') pintarCQ(r);
     if (r.texto) aviso(r.texto);
@@ -5459,7 +5475,8 @@ function pintarCQ(r) {
     '<div><label for="cqNum">Número de periodo</label><input id="cqNum" type="number" min="1" max="999" value="' + esc(r.num) + '"></div>' +
     '<div><label for="cqEj">Ejercicio</label><input id="cqEj" type="number" min="2000" max="2100" value="' + esc(r.ejercicio) + '"></div></div>' +
     '<div class="sub">Revisa que el número coincida con el de CONTPAQi (Catálogos → Periodo). Si lo corriges una vez, los siguientes se acomodan solos.</div>' +
-    '<div class="chips" style="margin-top:10px"><button type="button" class="btn osc" data-cqbajar="dyh">⬇️ Días y horas (TXT)</button><button type="button" class="btn" data-cqbajar="pdo">⬇️ Percepciones y deducciones (TXT)</button></div></div>';
+    '<div class="chips" style="margin-top:10px"><button type="button" class="btn osc" data-cqbajar="dyh">⬇️ Días y horas (TXT)</button><button type="button" class="btn" data-cqbajar="pdo">⬇️ Percepciones y deducciones (TXT)</button><button type="button" class="btn" data-cqbajar="excel">📊 Excel para «Capturar movimientos desde Excel»</button></div>' +
+    '<div class="sub" style="margin-top:6px">¿Usas la Prenómina con «Capturar movimientos desde Excel»? Baja el Excel: trae una columna por incidencia con el nombre del concepto y los pasos para pegarlo.</div></div>';
   if (r.sinCodigo.length) h += '<div class="caja aviso-amarillo"><b>Sin código de CONTPAQi:</b> ' + r.sinCodigo.map(esc).join(', ') + '. Escríbelo en la tabla; si no, no van en el archivo.</div>';
   if (r.repetidos && r.repetidos.length) h += '<div class="caja aviso-amarillo"><b>Códigos repetidos:</b> ' + r.repetidos.map(esc).join('; ') + '. Cada trabajador debe tener el suyo; corrígelo con ✏️.</div>';
   var col = r.incidencias.filter(function (x) { return x.clave !== 'retardo' || x.cq; });
@@ -5839,7 +5856,7 @@ function indice14() {
   function add(t, donde, ir_, extra) { L.push({ t: t, d: donde, ir: ir_, k: sinAcentos(t + ' ' + (extra || '')) }); }
   Object.keys(permit).forEach(function (s) { add(nombreSecc(s), 'Sección', 's:' + s, { hoy: 'hoy checadas inicio quien llego', semana: 'asistencia semanal faltas retardos', pendientes: 'aprobar selfies justificaciones solicitudes vacaciones permisos', reportes: 'tablero incidencias contador excel', personal: 'empleados personal alta baja gafete expediente pin', horarios: 'jornada descanso horario normal', turnos: 'turnos rol guardia 12x24 nocturno matutino planeacion cambio de turno turno abierto', obras: 'sucursales ubicaciones lugares mapa', nomina: 'prenomina pago raya', fiscal: 'xml timbrado sat aguinaldo cfdi', herramienta: 'prestamo herramienta inventario', avisos: 'mensajes comunicados encuestas', bitacora: 'historial cambios quien hizo', ajustes: 'configuracion opciones' }[s]); });
   if (permit.nomina) [['sueldos', 'Sueldos', 'salarios sueldo diario'], ['prestamos', 'Préstamos', 'abonos'], ['adelantos', 'Adelantos', 'vales anticipos'], ['contpaqi', 'CONTPAQi', 'exportar txt incidencias contpaq']].forEach(function (x) { add(x[1], 'Nómina', 't:' + x[0], x[2]); });
-  add('Mi plan y licencia', 'Ajustes › Empresa', 'a:empresa:mi plan', 'pagar renovar licencia plan mercado pago ampliar trabajadores precio');
+  add('Mi plan y licencia', 'Ajustes › Mi plan', 'a:miplan:mi plan', 'pagar renovar licencia plan mercado pago ampliar trabajadores precio');
   if (permit.personal) add('Importar desde Excel', 'Trabajadores, horarios, obras', 'x:importar', 'excel subir alta masiva exportar plantilla descargar departamentos puestos');
   if (permit.ajustes) {
     AJ_CATS.forEach(function (c) { add(c[1], 'Ajustes', 'a:' + c[0], c[2]); });
@@ -5879,27 +5896,29 @@ var AJ_CATS = [
   ['personal', 'Personal', 'trabajadores privacidad vacaciones lo que ve el trabajador numero de empleado imss', 'personas'],
   ['asistencia', 'Asistencia', 'tolerancia retardos comida horas extra selfie ubicacion radio festivos salida', 'reloj'],
   ['nomina', 'Nómina', 'dia de pago reglas tipo de nomina quincenal catorcenal reportes xml', 'dinero'],
-  ['kioscos', 'Kioscos y caras', 'kiosko tablet reconocimiento facial pin camara', 'kiosko'],
+  ['kioscos', 'Kioscos y caras', 'kiosko tablet reconocimiento facial pin camara temas fondo', 'kiosko'],
   ['avisos', 'Avisos', 'telegram mensajes encargados cumpleaños aniversarios asistente voz', 'campana'],
-  ['documentos', 'Documentos y formatos', 'gafete plantillas contratos temas formatos', 'doc'],
+  ['documentos', 'Documentos y formatos', 'gafete plantillas contratos formatos', 'doc'],
   ['sistema', 'Sistema', 'respaldos estado de la hoja claves del bot drive archivo github', 'guardar'],
-  ['acerca', 'Acerca de', 'version soporte licencia', 'info']
+  ['miplan', 'Mi plan', 'licencia pagar renovar plan clave', 'dinero'],
+  ['acerca', 'Acerca de', 'version soporte novedades', 'info']
 ];
 // [tema, (sin uso), títulos con los que empieza cada bloque]
 var AJ_REGLAS = [
+  ['miplan', '', 'mi plan|licencia'],
   ['micuenta', '', 'mi acceso|colores del panel'],
-  ['kioscos', '', 'escanear el gafete|kioscos|kiosko|reconocimiento facial'],
-  ['documentos', '', 'diseño del gafete|plantillas de formatos|temas guardados|gafete'],
-  ['empresa', '', 'mi plan|licencia|empresa|encargados|secciones del panel|color de la empresa|logo'],
+  ['kioscos', '', 'escanear el gafete|kioscos|kiosko|reconocimiento facial|temas guardados'],
+  ['documentos', '', 'diseño del gafete|plantillas de formatos|gafete'],
+  ['empresa', '', 'empresa|encargados|permisos de encargados|secciones del panel|color de la empresa|logo'],
   ['personal', '', 'personal|lo que ve el trabajador|privacidad|vacaciones|números de empleado|departamentos'],
   ['asistencia', '', 'asistencia|al checar|comida|horas extra|ley de horas extra|festivos'],
   ['nomina', '', 'nómina|reglas de pago|reportes|contpaqi|prestaciones de ley|bono de puntualidad|registros patronales'],
   ['avisos', '', 'avisos a encargados|avisos|asistente'],
-  ['sistema', '', 'solo soporte|modo demostración|respaldos|respaldo|estado de la hoja|panel sin la barra|claves del bot|espacio en drive|archivo semanal|licencia'],
-  ['acerca', '', 'acerca de']
+  ['sistema', '', 'solo soporte|modo demostración|respaldos|respaldo|estado de la hoja|panel sin la barra|claves del bot|espacio en drive|archivo semanal'],
+  ['acerca', '', 'acerca de|novedades']
 ];
 var AJ14 = { cat: '', busca: '' };
-var AJ_CORTO = { kioscos: 'Kioscos', documentos: 'Documentos' };
+var AJ_CORTO = { kioscos: 'Kioscos', documentos: 'Documentos', miplan: 'Mi plan' };
 var PL14 = {};   // tarjetas compactas que abriste
 try { AJ14.cat = localStorage.getItem('thov_ajcat') || ''; } catch (e) { /* nada */ }
 function catNombre(c) { var x = AJ_CATS.filter(function (a) { return a[0] === c; })[0]; return x ? x[1] : c; }
@@ -5948,7 +5967,7 @@ function ordenarAjustes() {
   var hay = AJ_CATS.filter(function (x) { return lay.querySelector('[data-ajcat="' + x[0] + '"]').children.length > 1; });
   if (!hay.some(function (x) { return x[0] === AJ14.cat; })) AJ14.cat = hay.some(function (x) { return x[0] === 'empresa'; }) ? 'empresa' : (hay[0] || [''])[0];
   lay.querySelector('.aj14-nav').innerHTML = hay.map(function (x) {
-    return (x[0] === 'acerca' || x[0] === 'empresa' ? '<hr>' : '') + '<button type="button" class="' + (AJ14.cat === x[0] ? 'on' : '') + '" data-ajcat-ir="' + x[0] + '">' + ico14(x[3], 17) + '<span>' + esc(AJ_CORTO[x[0]] || x[1]) + '</span></button>';
+    return (x[0] === 'empresa' || x[0] === (hay.some(function (y) { return y[0] === 'miplan'; }) ? 'miplan' : 'acerca') ? '<hr>' : '') + '<button type="button" class="' + (AJ14.cat === x[0] ? 'on' : '') + '" data-ajcat-ir="' + x[0] + '">' + ico14(x[3], 17) + '<span>' + esc(AJ_CORTO[x[0]] || x[1]) + '</span></button>';
   }).join('');
   // Registros patronales y Departamentos: arriba de su tema (compactos), no hasta abajo
   ['cat14', 'reg14'].forEach(function (id) {
@@ -6317,7 +6336,8 @@ function importarHtml() {
         trabajadores: 'Si el nombre ya existe se actualizan sus datos; los nuevos se dan de alta sin celular (checan en el kiosko con PIN y después se pueden vincular a Telegram). Las celdas vacías no borran nada.',
         horarios: 'Un renglón por trabajador (o «Todos» para el horario general). En cada día: 08:00-17:00, «Descansa», o vacío para usar el de todos.',
         obras: 'Para cada obra: latitud y longitud, o el enlace de Google Maps. Las que ya existen se actualizan.',
-        departamentos: 'Los departamentos se usan en Trabajadores y en los reportes.', puestos: 'Cada puesto puede llevar su departamento.' }[IMP.tipo] + '</p>';
+        departamentos: 'Los departamentos se usan en Trabajadores y en los reportes.', puestos: 'Cada puesto puede llevar su departamento.',
+        vacaciones: 'Para empezar con los saldos que traías: pon cuántos días le quedan HOY a cada quien en su año actual. Solo cuenta para este año; el que sigue se calcula solo con la ley.' }[IMP.tipo] + '</p>';
     return h;
   }
   var R = IMP.rev, c = R.cuenta;
@@ -6821,16 +6841,17 @@ var CAT = { r: null };
 function catalogosHtml(r) {
   var sol = estado.ses && estado.ses.soloVer;
   var lista = function (k, titulo, items, extra) {
-    return '<div class="cat-l"><b>' + titulo + '</b>' + (items.length ? items.map(function (x) {
+    return '<div class="cat-l"><b>' + titulo + '</b><div class="sub">' + extra.sub + '</div><div class="cat-i">' + (items.length ? items.map(function (x) {
       return '<div class="aj"><span>' + esc(x.nombre) + (x.departamento ? ' <span class="sub">· ' + esc(x.departamento) + '</span>' : '') + ' <span class="sub">(' + x.n + ')</span></span>' + (sol ? '' : '<button type="button" class="mini" data-cat="quitar" data-l="' + k + '" data-n="' + esc(x.nombre) + '">Quitar</button>') + '</div>';
-    }).join('') : '<div class="sub">Ninguno todavía.</div>') + (sol ? '' : '<div class="cat-add"><input id="catN_' + k + '" maxlength="60" placeholder="Nuevo…">' + (extra || '') + bt('Agregar', 'data-cat="agregar" data-l="' + k + '"') + '</div>') + '</div>';
+    }).join('') : '<div class="sub">Ninguno todavía.</div>') + '</div>' + (sol ? '' : '<div class="cat-add"><input id="catN_' + k + '" maxlength="60" placeholder="' + extra.ph + '" aria-label="' + extra.ph + '">' + (extra.sel || '') + bt('Agregar', 'data-cat="agregar" data-l="' + k + '"') + '</div>') + '</div>';
   };
-  return '<div class="caja form" id="cat14"><h2>' + ico14('personas', 18) + 'Departamentos, puestos y campos</h2><div class="sub">Para ordenar a tu gente y filtrar reportes. También se pueden subir desde Excel.</div><div class="cat-g">' +
-    lista('departamentos', 'Departamentos', r.departamentos) +
-    lista('puestos', 'Puestos', r.puestos, '<select id="catD_puestos"><option value="">(sin departamento)</option>' + r.departamentos.map(function (d) { return '<option>' + esc(d.nombre) + '</option>'; }).join('') + '</select>') +
-    '<div class="cat-l"><b>Campos personalizados</b><div class="sub">Datos extra de cada trabajador: talla, licencia, número de casco…</div>' + r.campos.map(function (c) {
+  return '<div class="caja form" id="cat14"><h2>' + ico14('personas', 18) + 'Departamentos, puestos y campos</h2><div class="sub cat-intro">Para ordenar a tu gente y filtrar reportes. Se asignan en la tarjeta de cada trabajador («Puesto y datos») o desde Excel.</div><div class="cat-g">' +
+    lista('departamentos', 'Departamentos', r.departamentos, { sub: 'Áreas: taller, oficina, ventas…', ph: 'Departamento nuevo' }) +
+    lista('puestos', 'Puestos', r.puestos, { sub: 'Soldador, ayudante, chofer… (y de qué departamento)', ph: 'Puesto nuevo',
+      sel: '<select id="catD_puestos" aria-label="Departamento del puesto"><option value="">Sin departamento</option>' + r.departamentos.map(function (d) { return '<option>' + esc(d.nombre) + '</option>'; }).join('') + '</select>' }) +
+    '<div class="cat-l"><b>Campos personalizados</b><div class="sub">Datos extra de cada trabajador: talla, licencia, número de casco…</div><div class="cat-i">' + (r.campos.length ? '' : '<div class="sub">Ninguno todavía.</div>') + r.campos.map(function (c) {
       return '<div class="aj"><span>' + esc(c.nombre) + ' <span class="sub">(' + ({ texto: 'texto', numero: 'número', fecha: 'fecha', lista: c.opciones.join(', ') }[c.tipo]) + ')</span></span>' + (sol ? '' : '<button type="button" class="mini" data-cat="campoQuitar" data-id="' + esc(c.id) + '">Quitar</button>') + '</div>';
-    }).join('') + (sol ? '' : '<div class="cat-add"><input id="catCN" maxlength="40" placeholder="Nombre del campo"><select id="catCT"><option value="texto">Texto</option><option value="numero">Número</option><option value="fecha">Fecha</option><option value="lista">Lista</option></select>' +
+    }).join('') + '</div>' + (sol ? '' : '<div class="cat-add"><input id="catCN" maxlength="40" placeholder="Campo nuevo (ej. Talla)" aria-label="Nombre del campo"><select id="catCT" aria-label="Tipo de dato"><option value="texto">Texto</option><option value="numero">Número</option><option value="fecha">Fecha</option><option value="lista">Lista</option></select>' +
       '<input id="catCO" placeholder="Opciones: CH, M, G" style="display:none">' + bt('Agregar', 'data-cat="campo"') + '</div>') + '</div></div></div>';
 }
 function pedirCatalogos(extra, boton) {
@@ -6990,7 +7011,11 @@ function compacto14(html, id, resumen, boton, forzar) {
   var abierto = PL14[id];
   html = html.replace('<div class="caja form" id="' + id + '">', '<div class="caja form pl14' + (abierto ? ' abierto' : '') + '" id="' + id + '">');
   var i = html.indexOf('</h2>'); if (i < 0) return html;
-  var res = '<div class="pl14-res"><span>' + resumen + '</span>' + (forzar ? '' : '<button type="button" class="btn' + (abierto ? '' : ' osc') + '" data-pl14="' + id + '">' + (abierto ? 'Cerrar' : boton) + '</button>') + '</div>';
+  if (abierto) {
+    if (forzar) return html;
+    return html.slice(0, i) + '<button type="button" class="btn sm pl14-cerrar" data-pl14="' + id + '">Cerrar</button>' + html.slice(i);
+  }
+  var res = '<div class="pl14-res"><span>' + resumen + '</span><button type="button" class="btn osc" data-pl14="' + id + '">' + boton + '</button></div>';
   return html.slice(0, i + 5) + res + html.slice(i + 5);
 }
 registrosHtml = (function (antes) {
@@ -7603,6 +7628,1142 @@ pintarBloqueoLicencia = function () {
 };
 
 /*V14-FIN*/
+/*V15-INICIO*/
+/* ================== PANEL 17.0: COSTOS E IMPUESTOS (ESTIMADO), SALARIO MÍNIMO, COMUNICADOS Y NOVEDADES ================== */
+ICON.costos = '<path d="M12 2v20M17 6.5c0-1.9-2.2-3.5-5-3.5s-5 1.6-5 3.5 2.2 3.5 5 3.5 5 1.6 5 3.5-2.2 3.5-5 3.5-5-1.6-5-3.5"/>';
+var C15 = { tab: 'calc', info: null, calc: null, form: { que: 'periodo', tipo: 'semanal', monto: '', ingreso: '', registro: '', dobles: '', otros: '' }, sem: { lunes: '', r: null },
+  obras: { desde: '', hasta: '', carga: true, r: null, abierta: '' }, rev: null, cargando: false };
+(function () {
+  var st = document.createElement('style');
+  st.textContent = '.franja17{border-radius:12px;padding:12px 14px;margin:0 0 14px;display:flex;gap:10px;align-items:flex-start;font-size:13.5px;line-height:1.45}' +
+    '.franja17.mant{background:#fff4e5;border:1px solid #f3c98b;color:#5b3a12}.franja17.mant.ya{background:#fdeceb;border-color:#f1b0aa;color:#7a1a12}.franja17.aviso{background:#e9f1fd;border:1px solid #b9d0f3;color:#173d6b}' +
+    '.franja17 b{display:block}.franja17 .x17{margin-left:auto;border:0;background:none;font-size:18px;line-height:1;color:inherit;opacity:.6}' +
+    '.nov17{background:linear-gradient(135deg,#fff7ec,#eef6ff);border:1px solid #f0d3ad;border-radius:14px;padding:14px 16px;margin-bottom:16px}.nov17 h2{margin:0 0 6px;font-size:16px}.nov17 ul{margin:6px 0 10px;padding-left:20px;font-size:13.5px;line-height:1.5}' +
+    '.k17{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}.k17 div{background:#f6f7f9;border-radius:10px;padding:10px 12px}.k17 span{display:block;font-size:12px;color:#5a6470}.k17 b{font-size:18px}' +
+    '.det17{display:grid;grid-template-columns:1fr auto;gap:4px 14px;font-size:13.5px;margin:6px 0}.det17 span{color:#5a6470}.det17 b{text-align:right}.det17.l{grid-template-columns:minmax(80px,max-content) minmax(0,1fr)}.det17.l b{text-align:left;min-width:0;overflow-wrap:anywhere}.det17 .t{font-weight:700;border-top:1px solid #dde1e5;padding-top:4px}' +
+    '@media (max-width:700px){.franja17{padding:9px 11px;font-size:12.5px;margin-bottom:10px}.franja17 .sub{display:none}.franja17>span:first-child{font-size:16px}}' +
+    '.min17{background:#fff7ec;border:1px solid #f0d3ad;border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:13.5px}.min17 ul{margin:6px 0 0;padding-left:20px}' +
+    '.bar17{height:10px;background:#eef0f2;border-radius:6px;overflow:hidden;margin:6px 0 2px}.bar17 i{display:block;height:100%;background:#2f8f4e;border-radius:6px}.bar17 i.am{background:#e8a317}.bar17 i.ro{background:#c4321d}' +
+    '.est17{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.3px;background:#eef0f2;color:#3d4652;border-radius:5px;padding:2px 6px;margin-left:6px;vertical-align:middle}';
+  document.head.appendChild(st);
+})();
+function mxn(n) { return n === null || n === undefined ? '—' : dinero(n); }
+
+/* ---------- Menú: sección «Costos» solo si está prendido y ves salarios ---------- */
+try { GRUPOS14.forEach(function (g) { if (g[0] === 'Nómina' && g[1].indexOf('costos') < 0) g[1].push('costos'); }); } catch (e) { /* menú viejo */ }
+(function () {
+  var pm = pintarMenu;
+  pintarMenu = function () {
+    var on = !!(estado.ses && estado.ses.costos17 && estado.ses.salarios), i = -1;
+    SECC.forEach(function (s, k) { if (s[0] === 'costos') i = k; });
+    if (on && i < 0) { var j = 0; SECC.forEach(function (s, k) { if (s[0] === 'nomina') j = k; }); SECC.splice(j + 1, 0, ['costos', 'Costos']); if (EN_MAS.indexOf('costos') < 0) EN_MAS.push('costos'); }
+    else if (!on && i >= 0) SECC.splice(i, 1);
+    return pm.apply(this, arguments);
+  };
+})();
+
+/* ---------- Comunicados (franja) y novedades ---------- */
+var CERRADOS17 = {};
+function franjas17() {
+  var l = (estado.ses && estado.ses.com17) || [];
+  return l.filter(function (c) { return !CERRADOS17[c.clave]; }).map(function (c) {
+    var m = c.tipo === 'mantenimiento';
+    return '<div class="franja17 ' + (m ? 'mant' + (c.ya ? ' ya' : '') : 'aviso') + '"><span style="font-size:20px">' + (m ? '🛠️' : '📣') + '</span><div><b>' + esc(m ? (c.ya ? 'Mantenimiento en curso: ' : 'Mantenimiento programado: ') + c.titulo : c.titulo) + '</b>' +
+      (c.cuando ? esc(c.cuando) + '. ' : '') + esc(c.texto || '') + (m ? ' <span class="sub">Si en ese rato algo no carga, espera unos minutos: lo que se cheque en el bot queda guardado.</span>' : '') + '</div>' +
+      '<button type="button" class="x17" data-x17="' + esc(c.clave) + '" aria-label="Ocultar">×</button></div>';
+  }).join('');
+}
+function novedad17() {
+  var n = estado.ses && estado.ses.nov17; if (!n) return '';
+  return '<div class="nov17" id="nov17"><h2>🎉 Qué hay de nuevo · versión ' + esc(n.v) + '</h2><div class="sub">' + esc(n.titulo || '') + '</div><ul>' + n.items.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' +
+    bt('Entendido', 'data-nov17="1"', 'osc') + '</div>';
+}
+function ponerArriba17() {
+  var c = $('contenido'); if (!c || !estado.ses) return;
+  var v = c.querySelector('#franjas17'); if (v) v.remove();
+  var h = franjas17() + (estado.secc === 'hoy' ? novedad17() : '');
+  if (h) c.insertAdjacentHTML('afterbegin', '<div id="franjas17">' + h + '</div>');
+}
+
+/* ---------- Avisos de salario mínimo (Nómina, Sueldos y Pendientes) ---------- */
+function minimos17(r) {
+  var m = r && r.minimos; if (!m) return '';
+  var z = function (x) { return x.zona === 'frontera' ? ' (frontera norte)' : ''; };
+  var h = '';
+  if (m.hoy && m.hoy.length) h += '<div class="min17"><b>⚠️ ' + m.hoy.length + (m.hoy.length === 1 ? ' persona gana' : ' personas ganan') + ' menos del salario mínimo ' + m.minimo.anio + z(m.minimo) + ' (' + dinero(m.minimo.valor) + ' diarios)</b><ul>' +
+    m.hoy.map(function (x) { return '<li>' + esc(x.nombre) + ': ' + dinero(x.diario) + ' diarios · le faltan ' + dinero(x.falta) + ' por ' + (x.tipo === 'semanal' ? 'semana' : x.tipo === 'catorcenal' ? 'catorcena' : 'quincena') + '</li>'; }).join('') +
+    '</ul><div class="sub" style="margin-top:6px">Es un aviso: no te impide pagar. Cambia el sueldo en Nómina → Sueldos.</div></div>';
+  if (m.enero && m.enero.length && m.minimoSiguiente) h += '<div class="min17"><b>📅 Desde el 1 de enero de ' + m.minimoSiguiente.anio + ' el mínimo' + z(m.minimoSiguiente) + ' será ' + dinero(m.minimoSiguiente.valor) + ' diarios' + (m.minimoSiguiente.pendiente ? ' (ya aprobado; falta que salga en el DOF)' : '') + '</b>Quedarían abajo:<ul>' +
+    m.enero.map(function (x) { return '<li>' + esc(x.nombre) + ': ' + dinero(x.diario) + ' diarios (faltarían ' + dinero(x.falta) + ')</li>'; }).join('') + '</ul><div class="sub" style="margin-top:6px">Puedes dejar programado el aumento desde ya: Nómina → Sueldos → a partir del 1 de enero.</div></div>';
+  return h;
+}
+(function () {
+  ['nomina', 'pendientes', 'dinero'].forEach(function (s) {
+    var f = PINTA[s]; if (!f) return;
+    PINTA[s] = function (r) { f.apply(this, arguments); var h = minimos17(r); if (h) $('contenido').insertAdjacentHTML('afterbegin', h); };
+  });
+})();
+
+/* ---------- Sección Costos ---------- */
+function tabs17() {
+  var t = [['calc', 'Calculadora'], ['semana', 'Costo de la semana'], ['obras', 'Costo por obra'], ['revisar', 'Revisar timbrados'], ['tablas', 'Tablas del año']];
+  return '<div class="tabs">' + t.map(function (x) { return '<button type="button" class="' + (C15.tab === x[0] ? 'on' : '') + '" data-c15tab="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
+}
+function avisoEstimado17() {
+  return '<div class="aviso-rango">Todo esto es <b>estimado</b> con las tablas oficiales del año. Lo que vale es tu recibo timbrado. Sirve para planear: cuánto le queda al trabajador y cuánto te cuesta de verdad.</div>';
+}
+PINTA.costos = function () {
+  encabezado('Estimado con las tablas oficiales', 'Costos e impuestos');
+  if (!C15.info) { $('contenido').innerHTML = '<div class="cargando">Cargando…</div>'; pedirInfo17(); return; }
+  var h = tabs17() + avisoEstimado17();
+  if (C15.tab === 'calc') h += calc17();
+  if (C15.tab === 'semana') h += semana17();
+  if (C15.tab === 'obras') h += obras17();
+  if (C15.tab === 'revisar') h += revisar17();
+  if (C15.tab === 'tablas') h += tablas17();
+  $('contenido').innerHTML = h;
+};
+function pedirInfo17(luego) {
+  api('panelImpuestos', [TOKEN, 'info']).then(function (r) {
+    if (r && r.vencido) { vencido(); return; }
+    if (!r || r.error) { $('contenido').innerHTML = '<div class="caja"><div class="vacio">' + esc((r && r.error) || 'No se pudo cargar.') + '</div></div>'; return; }
+    C15.info = r; if (luego) luego(); else if (estado.secc === 'costos') PINTA.costos();
+  }).catch(function () { aviso('No se pudo conectar.'); });
+}
+function pendientes17() {
+  var I = C15.info, f = [];
+  if (!I) return '';
+  if (I.empresa.isn === null) f.push('la tasa del impuesto sobre nómina (elige tu estado)');
+  if (I.empresa.prima === null && !(I.registros || []).some(function (r) { return r.prima !== ''; })) f.push('tu prima de riesgo de trabajo');
+  return f.length ? '<div class="aviso-rango">Para que el costo salga completo falta ' + f.join(' y ') + ' en <b>Ajustes → Empresa: impuestos y salario mínimo</b>' + (I.dueno ? '' : ' (lo pone el dueño)') + '. Mientras, esa parte sale en $0.</div>' : '';
+}
+function calc17() {
+  var F = C15.form, I = C15.info, regs = I.registros || [];
+  var h = pendientes17() + '<div class="caja form"><h2>¿Cuánto le queda y cuánto te cuesta?</h2><div class="form-l f17">' +
+    '<label>Lo que sabes<select id="c17que"><option value="dia"' + (F.que === 'dia' ? ' selected' : '') + '>Sueldo diario</option><option value="periodo"' + (F.que === 'periodo' ? ' selected' : '') + '>Sueldo por periodo</option><option value="neto"' + (F.que === 'neto' ? ' selected' : '') + '>Neto que quiero que reciba</option></select></label>' +
+    '<label>Periodo<select id="c17tipo">' + [['semanal', 'Semanal'], ['catorcenal', 'Catorcenal'], ['quincenal', 'Quincenal'], ['mensual', 'Mensual']].map(function (x) { return '<option value="' + x[0] + '"' + (F.tipo === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' +
+    '<label>Monto<input id="c17monto" inputmode="decimal" placeholder="3500" value="' + esc(F.monto) + '"></label>' +
+    '<label>Fecha de ingreso<input type="date" id="c17ing" value="' + esc(F.ingreso) + '"></label>' +
+    (regs.length ? '<label>Registro patronal<select id="c17reg"><option value="">El de la empresa</option>' + regs.map(function (r) { return '<option value="' + esc(r.id) + '"' + (F.registro === r.id ? ' selected' : '') + '>' + esc(r.nombre) + (r.prima !== '' ? ' (' + r.prima + ' %)' : '') + '</option>'; }).join('') + '</select></label>' : '') +
+    '<label>Horas extra ($)<input id="c17dob" inputmode="decimal" placeholder="opcional" value="' + esc(F.dobles) + '"></label>' +
+    '<label>Otras percepciones ($)<input id="c17otr" inputmode="decimal" placeholder="opcional" value="' + esc(F.otros) + '"></label></div>' +
+    bt('Calcular', 'data-c17="calc"', 'osc') + '</div>';
+  var c = C15.calc; if (!c) return h;
+  var R = c.r, I2 = R.isr, M = R.imss;
+  h += (c.avisoMinimo ? '<div class="min17">' + esc(c.avisoMinimo) + '</div>' : '') +
+    '<div class="k17"><div><span>Sueldo diario</span><b>' + dinero(R.salarioDiario) + '</b></div><div><span>Le queda (neto)</span><b>' + dinero(R.neto) + '</b></div><div><span>Te cuesta</span><b>' + dinero(R.costo) + '</b></div><div><span>Carga sobre el sueldo</span><b>' + R.cargaPct + ' %</b></div></div>' +
+    '<div class="tarjetas"><div class="tarjeta"><b>Lo del trabajador</b><div class="det17">' +
+    '<span>Percepciones</span><b>' + dinero(R.percepciones) + '</b><span>Base del ISR (gravado)</span><b>' + dinero(R.gravado) + '</b>' +
+    '<span>ISR (' + esc(I2.tabla) + ', renglón ' + (I2.fila && I2.fila.renglon || '—') + ')</span><b>' + dinero(I2.isr) + '</b><span>Subsidio para el empleo</span><b>−' + dinero(I2.subsidio) + '</b>' +
+    '<span>ISR a retener</span><b>' + dinero(I2.retener) + '</b><span>IMSS del trabajador</span><b>' + dinero(M.retenerObrero) + '</b>' +
+    '<span class="t">Neto</span><b class="t">' + dinero(R.neto) + '</b></div>' + (I2.minimo ? '<div class="sub">Gana el salario mínimo: no se le retiene ISR y su cuota del IMSS la paga el patrón.</div>' : '') + '</div>' +
+    '<div class="tarjeta"><b>Lo que te cuesta</b><div class="det17"><span>Sueldo y percepciones</span><b>' + dinero(R.percepciones) + '</b>' +
+    '<span>IMSS (patrón' + (M.obreroLoPagaPatron ? ', incluye la del trabajador' : '') + ')</span><b>' + dinero(M.imssPatron + M.obreroLoPagaPatron) + '</b><span>Retiro y cesantía y vejez (' + M.pctCeav + ' %)</span><b>' + dinero(M.rcv) + '</b>' +
+    '<span>INFONAVIT 5 %</span><b>' + dinero(M.infonavit) + '</b><span>Impuesto sobre nómina' + (R.isnTasa !== null ? ' ' + R.isnTasa + ' %' : '') + '</span><b>' + (R.isn === null ? 'falta' : dinero(R.isn)) + '</b>' +
+    '<span>Reserva de aguinaldo y prima vacacional</span><b>' + dinero(R.reserva) + '</b><span class="t">Total</span><b class="t">' + dinero(R.costo) + '</b></div>' +
+    '<div class="sub">SBC ' + dinero(R.sbc.sbc) + (R.sbc.factor ? ' (factor ' + R.sbc.factor + ': ' + R.sbc.aguinaldo + ' días de aguinaldo, ' + R.sbc.vacaciones + ' de vacaciones con ' + R.sbc.primaVac + ' % de prima)' : '') + (M.faltaPrima ? '. ⚠️ Sin prima de riesgo: el seguro de riesgos de trabajo sale en $0.' : '') + '</div></div></div>' +
+    (R.provisional ? '<div class="aviso-rango">Ojo: para esa fecha aún no salen todas las tablas del año; se usaron las del año anterior.</div>' : '');
+  return h;
+}
+function leerForm17() {
+  var g = function (id) { var e = $(id); return e ? e.value : ''; };
+  C15.form = { que: g('c17que') || 'periodo', tipo: g('c17tipo') || 'semanal', monto: g('c17monto'), ingreso: g('c17ing'), registro: g('c17reg'), dobles: g('c17dob'), otros: g('c17otr') };
+}
+function semana17() {
+  var S = C15.sem;
+  if (!S.r) { if (!C15.cargando) pedirSemana17(); return '<div class="cargando">Calculando la semana…</div>'; }
+  var R = S.r, T = R.total;
+  var h = pendientes17() + '<div class="semnav" style="margin-bottom:10px">' + bt('← Anterior', 'data-c17sem="-7"') + '<b>' + esc(R.semana) + '</b>' + bt('Siguiente →', 'data-c17sem="7"') + '</div>' +
+    '<div class="k17"><div><span>Pagado a la gente</span><b>' + dinero(T.percepciones) + '</b></div><div><span>IMSS, retiro e INFONAVIT</span><b>' + dinero(T.imss + T.rcv + T.infonavit) + '</b></div>' +
+    '<div><span>Impuesto sobre nómina</span><b>' + dinero(T.isn) + '</b></div><div><span>Costo total</span><b>' + dinero(T.costo) + '</b></div></div>';
+  if (!R.filas.length) return h + '<div class="caja"><div class="vacio">No hay nómina en esa semana.</div></div>';
+  h += '<div class="tabla"><table><thead><tr><th class="nom">Persona</th><th class="num">Percepciones</th><th class="num">SBC</th><th class="num">IMSS patrón</th><th class="num">Retiro y CyV</th><th class="num">INFONAVIT</th><th class="num">Imp. nómina</th><th class="num">Reserva aguinaldo y vac.</th><th class="num">Costo</th><th class="num">Carga</th><th class="num">ISR est.</th><th class="num">IMSS trab. est.</th></tr></thead><tbody>' +
+    R.filas.map(function (f) {
+      return '<tr><td class="nom">' + esc(f.nombre) + '</td><td class="num">' + dinero(f.percepciones) + '</td><td class="num">' + dinero(f.sbc) + '<span class="s">' + (f.sbcOrigen === 'xml' ? 'del timbrado' : 'estimado') + '</span></td><td class="num">' + dinero(f.imss) + '</td><td class="num">' + dinero(f.rcv) + '</td><td class="num">' + dinero(f.infonavit) +
+        '</td><td class="num">' + mxn(f.isn) + '</td><td class="num">' + dinero(f.reserva) + '</td><td class="num"><b>' + dinero(f.costo) + '</b></td><td class="num">' + f.carga + ' %</td><td class="num">' + dinero(f.isr) + '</td><td class="num">' + dinero(f.obrero) + '</td></tr>';
+    }).join('') + '<tr><td class="nom">Total</td><td class="num"><b>' + dinero(T.percepciones) + '</b></td><td></td><td class="num">' + dinero(T.imss) + '</td><td class="num">' + dinero(T.rcv) + '</td><td class="num">' + dinero(T.infonavit) + '</td><td class="num">' + dinero(T.isn) + '</td><td class="num">' + dinero(T.reserva) + '</td><td class="num"><b>' + dinero(T.costo) + '</b></td><td></td><td class="num">' + dinero(T.isr) + '</td><td class="num">' + dinero(T.obrero) + '</td></tr></tbody></table></div>' +
+    '<p class="nota">El SBC sale del último recibo timbrado de cada quien; si no tiene, se estima con su sueldo y las prestaciones de ley. ISR e IMSS del trabajador: lo que le tocaría retener con las tablas (estimado).</p>';
+  return h;
+}
+function pedirSemana17() {
+  C15.cargando = true;
+  api('panelImpuestos', [TOKEN, 'periodo', { lunes: C15.sem.lunes || '' }]).then(function (r) {
+    C15.cargando = false;
+    if (r && r.vencido) { vencido(); return; }
+    if (!r || r.error) { aviso((r && r.error) || 'No se pudo.'); return; }
+    C15.sem.r = r; C15.sem.lunes = r.lunes; if (estado.secc === 'costos') PINTA.costos();
+  }).catch(function () { C15.cargando = false; aviso('No se pudo conectar.'); });
+}
+function obras17() {
+  var O = C15.obras, hoy = hoyISO();
+  if (!O.desde) { var d = new Date(); d.setDate(d.getDate() - 27); O.desde = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); O.hasta = hoy; }
+  var h = '<div class="caja form"><h2>¿Cuánto me cuesta la gente en cada obra?</h2><div class="sub">Lo que se le pagó a cada quien, repartido según las horas que estuvo en cada obra (por sus checadas). «Taller» cuenta como otra obra.</div><div class="form-l f17">' +
+    '<label>Desde<input type="date" id="c17od" value="' + esc(O.desde) + '"></label><label>Hasta<input type="date" id="c17oh" value="' + esc(O.hasta) + '"></label></div>' +
+    '<label class="chk" style="margin:2px 0 10px"><input type="checkbox" id="c17oc"' + (O.carga ? ' checked' : '') + '> Con carga patronal (IMSS, INFONAVIT, impuesto sobre nómina, aguinaldo)</label>' +
+    bt('Ver', 'data-c17="obras"', 'osc') + ' ' + (O.r && O.r.lista.length ? bt('⬇ Excel', 'data-c17="obrasXls"') : '') + '</div>';
+  var R = O.r; if (!R) return h;
+  if (!R.lista.length) return h + '<div class="caja"><div class="vacio">No hay checadas con obra en esas fechas.</div></div>';
+  h += '<div class="k17"><div><span>Total</span><b>' + dinero(R.total) + '</b></div><div><span>Obras</span><b>' + R.lista.length + '</b></div></div>' + (R.isnFalta ? '<div class="aviso-rango">Falta la tasa del impuesto sobre nómina: esa parte va en $0.</div>' : '');
+  h += '<div class="caja">' + R.lista.map(function (x) {
+    var u = x.usado, cls = u === null ? '' : u >= 100 ? 'ro' : u >= 90 ? 'am' : '';
+    var abierta = O.abierta === x.obra;
+    return '<div class="fila" style="display:block"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b>' + esc(x.obra) + '</b><b>' + dinero(x.pct ? x.conPct : x.total) + '</b></div>' +
+      '<div class="sub">' + x.horas + ' h · sueldos ' + dinero(x.pago) + (R.conCarga ? ' · carga ' + dinero(x.carga) : '') + (x.pct ? ' · +' + x.pct + ' % = ' + dinero(x.conPct) : '') + '</div>' +
+      (x.presupuesto ? '<div class="bar17"><i class="' + cls + '" style="width:' + Math.min(100, u) + '%"></i></div><div class="sub">' + u + ' % de ' + dinero(x.presupuesto) + (u >= 100 ? ' · ⚠️ ya se pasó del presupuesto' : u >= 90 ? ' · ⚠️ ya va en el ' + u + ' %' : '') + '</div>' : '') +
+      '<div style="margin-top:6px">' + bt(abierta ? 'Cerrar' : 'Gente y presupuesto', 'data-c17ob="' + esc(x.obra) + '"', 'sm') + '</div>' +
+      (abierta ? '<div class="editor"><div class="sub">' + x.personas.map(function (p) { return esc(p.nombre) + ' ' + p.horas + ' h'; }).join(' · ') + '</div>' +
+        '<div class="form-l f17"><label>Presupuesto de mano de obra ($)<input id="c17pm" inputmode="decimal" value="' + (x.presupuesto || '') + '"></label><label>% extra (indirectos)<input id="c17pp" inputmode="decimal" value="' + (x.pct || '') + '"></label></div>' +
+        '<div class="fila-b">' + bt('Guardar presupuesto', 'data-c17pres="' + esc(x.obra) + '"', 'osc') + '</div></div>' : '') + '</div>';
+  }).join('') + '</div>';
+  return h;
+}
+function revisar17() {
+  var R = C15.rev;
+  if (!R) { if (!C15.cargando) { C15.cargando = true; api('panelImpuestos', [TOKEN, 'revisar', {}]).then(function (r) { C15.cargando = false; if (r && r.ok) { C15.rev = r; if (estado.secc === 'costos') PINTA.costos(); } else aviso((r && r.error) || 'No se pudo.'); }).catch(function () { C15.cargando = false; }); } return '<div class="cargando">Revisando tus recibos…</div>'; }
+  if (!R.lista.length) return '<div class="caja"><div class="vacio">Aún no hay recibos timbrados. Súbelos en Nómina timbrada y aquí verás si DigiCheck calcula igual que tu timbrado.</div></div>';
+  var S = R.resumen;
+  var h = '<div class="k17"><div><span>Recibos revisados</span><b>' + S.recibos + '</b></div><div><span>ISR igual (±$1)</span><b>' + S.isrIguales + ' de ' + S.recibos + '</b></div><div><span>IMSS igual (±$1)</span><b>' + S.imssIguales + ' de ' + S.conImss + '</b></div></div>' +
+    '<div class="tabla"><table><thead><tr><th class="nom">Persona</th><th>Periodo</th><th class="num">Gravado</th><th class="num">ISR recibo</th><th class="num">ISR tablas</th><th class="num">Dif.</th><th class="num">IMSS recibo</th><th class="num">IMSS tablas</th><th class="num">Dif.</th></tr></thead><tbody>' +
+    R.lista.map(function (x) {
+      var d = function (v) { return v === null ? '—' : '<span class="c ' + (Math.abs(v) <= 1 ? 'ok' : Math.abs(v) <= 20 ? 'tarde' : 'falta') + '">' + (v > 0 ? '+' : '') + dinero(v) + '</span>'; };
+      return '<tr><td class="nom">' + esc(x.nombre) + '</td><td>' + esc(x.periodo) + (x.exacto ? '' : '<span class="s">recibo viejo: sin gravado</span>') + '</td><td class="num">' + dinero(x.gravado) + '</td><td class="num">' + dinero(x.isrXml) + '</td><td class="num">' + dinero(x.isrTabla) + '</td><td class="num">' + d(x.difIsr) +
+        '</td><td class="num">' + dinero(x.imssXml) + '</td><td class="num">' + (x.imssTabla === null ? '—' : dinero(x.imssTabla)) + '</td><td class="num">' + d(x.difImss) + '</td></tr>';
+    }).join('') + '</tbody></table></div><p class="nota">Diferencias de centavos son normales (redondeos). Si casi todos cuadran, puedes confiar en el estimado. Si un recibo no cuadra, puede traer conceptos especiales (aguinaldo, vacaciones, incapacidades) o tu timbrado usa otra regla: revísalo con tu contador.</p>';
+  return h;
+}
+function tablas17() {
+  var T = C15.info.tablas, h = '<div class="caja form"><h2>Lo que se usa hoy</h2><div class="det17 l">';
+  var f = function (a, b) { h += '<span>' + a + '</span><b>' + b + '</b>'; };
+  if (T.sm) f('Salario mínimo ' + T.sm.anio, dinero(T.sm.general) + ' general · ' + dinero(T.sm.frontera) + ' frontera norte' + (T.sm.provisional ? ' <span class="est17">PROVISIONAL</span>' : ''));
+  if (T.smSiguiente) f('Salario mínimo ' + T.smSiguiente.anio, dinero(T.smSiguiente.general) + ' · ' + dinero(T.smSiguiente.frontera) + (T.smSiguiente.pendiente ? ' <span class="est17">FALTA DOF</span>' : ''));
+  if (T.uma) f('UMA ' + T.uma.anio, dinero(T.uma.diaria) + ' diaria · ' + dinero(T.uma.mensual) + ' mensual' + (T.uma.provisional ? ' <span class="est17">PROVISIONAL</span>' : ''));
+  if (T.subsidio) f('Subsidio para el empleo', T.subsidio.pct + ' % de la UMA = ' + dinero(T.subsidio.mensual) + ' al mes, si gana hasta ' + dinero(T.subsidio.tope));
+  if (T.isr) f('Tarifas del ISR', esc(T.isr.fuente) + (T.isr.provisional ? ' <span class="est17">PROVISIONAL</span>' : ''));
+  if (T.ceav) f('Cesantía y vejez (patrón) ' + T.ceav.anio, T.ceav.ceav.map(function (r) { return (r[0] === null ? 'más' : 'hasta ' + r[0] + ' UMA') + ': ' + r[1] + ' %'; }).join(' · '));
+  h += '</div><div class="sub">Tablas: ' + (T.deConsola ? 'actualizadas por tu proveedor (' + esc(T.version) + ')' : 'las que trae esta versión') + '. Se actualizan solas cuando salen en el Diario Oficial.</div></div>';
+  if (T.isr && T.isr.mensual) h += '<div class="tabla"><table><thead><tr><th>Límite inferior</th><th>Límite superior</th><th>Cuota fija</th><th>% sobre excedente</th></tr></thead><tbody>' +
+    T.isr.mensual.map(function (r, i) { var li = i ? T.isr.mensual[i - 1][0] + 0.01 : 0.01; return '<tr><td>' + dinero(li) + '</td><td>' + (r[0] === null ? 'En adelante' : dinero(r[0])) + '</td><td>' + dinero(r[1]) + '</td><td>' + r[2].toFixed(2) + ' %</td></tr>'; }).join('') + '</tbody></table></div><p class="nota">Tarifa mensual del ISR (art. 96). Las de periodos más cortos salen de esta (÷ 30.4 × días), igual que en el Anexo 8.</p>';
+  return h;
+}
+
+/* ---------- Ajustes → Empresa: impuestos y salario mínimo ---------- */
+var EMP17 = null;
+function empresa17Html() {
+  var I = EMP17; if (!I) return '<div class="caja form" id="emp17"><h2>Empresa: impuestos y salario mínimo</h2><div class="sub">Cargando…</div></div>';
+  var E = I.empresa, dis = I.dueno ? '' : ' disabled';
+  return '<div class="caja form" id="emp17"><h2>Empresa: impuestos y salario mínimo</h2><div class="sub">Para el aviso de salario mínimo y los costos estimados. ' + (I.dueno ? '' : 'Solo el dueño los cambia.') + '</div><div class="form-l f17">' +
+    '<label>Zona del salario mínimo<select id="e17zona"' + dis + '><option value="general"' + (E.zona !== 'frontera' ? ' selected' : '') + '>Resto del país (' + dinero(I.tablas.sm ? I.tablas.sm.general : 0) + ')</option><option value="frontera"' + (E.zona === 'frontera' ? ' selected' : '') + '>Frontera norte (' + dinero(I.tablas.sm ? I.tablas.sm.frontera : 0) + ')</option></select></label>' +
+    '<label>Estado<select id="e17edo"' + dis + '><option value="">Elige…</option>' + (I.estados || []).map(function (s) { return '<option' + (E.estado === s ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('') + '</select></label>' +
+    '<label>Impuesto sobre nómina (%)<input id="e17isn" inputmode="decimal"' + dis + ' value="' + (E.isnPropia ? E.isn : '') + '" placeholder="' + (E.isnRef !== null ? E.isnRef + ' (de referencia)' : 'ej. 3') + '"></label>' +
+    '<label>Días de aguinaldo<input id="e17ag" inputmode="numeric"' + dis + ' value="' + E.aguinaldo + '"></label>' +
+    '<label>Prima vacacional (%)<input id="e17pv" inputmode="numeric"' + dis + ' value="' + E.primaVac + '"></label>' +
+    '<label>Prima de riesgo (%)<input id="e17pr" inputmode="decimal"' + dis + ' value="' + (E.prima === null ? '' : E.prima) + '" placeholder="la de tu registro"></label>' +
+    '<label>Base del IMSS (costo semanal)<select id="e17base"' + dis + '><option value="auto"' + (E.base !== 'sueldo' ? ' selected' : '') + '>SBC del último recibo</option><option value="sueldo"' + (E.base === 'sueldo' ? ' selected' : '') + '>Sueldo completo</option></select></label></div>' +
+    '<div class="sub">El estado da la tasa de referencia del impuesto sobre nómina; es solo un punto de partida: cada estado la cambia y algunos tienen estímulos. Confírmala con tu contador. La prima de riesgo viene en tu SUA o en tu determinación anual (si tienes varios registros patronales, ponla en cada uno, en Registros patronales).</div>' +
+    (I.dueno ? '<div style="margin-top:10px">' + bt('Guardar', 'data-e17="1"', 'osc') + '</div>' : '') + '</div>';
+}
+(function () {
+  var aj = PINTA.ajustes;
+  PINTA.ajustes = function (r) {
+    aj.apply(this, arguments);
+    if (!estado.ses || !estado.ses.salarios) return;
+    var ancla = $('contenido').querySelector('#reg14');
+    if (ancla) ancla.insertAdjacentHTML('beforebegin', empresa17Html()); else $('contenido').insertAdjacentHTML('beforeend', empresa17Html());
+    if (!EMP17) api('panelImpuestos', [TOKEN, 'info'], true).then(function (x) { if (x && x.ok) { EMP17 = x; C15.info = x; var e = $('emp17'); if (e) e.outerHTML = empresa17Html(); } }).catch(function () {});
+    $('contenido').insertAdjacentHTML('beforeend', '<div class="caja form" id="cor17"><h2>Correos para recibos</h2><div class="sub">Cargando…</div></div>');
+    pintarCorreos17();
+    $('contenido').insertAdjacentHTML('beforeend', '<div class="caja form"><h2>Novedades de DigiCheck</h2><div id="novs17">' + bt('Ver lo nuevo de cada versión', 'data-novs17="1"', 'sm') + '</div></div>');
+  };
+})();
+
+function pintarCorreos17(accion, chat) {
+  api('panelCorreosRecibos', [TOKEN, accion || 'lista', chat || ''], true).then(function (r) {
+    var e = $('cor17'); if (!e || !r || !r.ok) return;
+    if (!r.on && !r.lista.length) { e.remove(); return; }
+    e.innerHTML = '<h2>Correos para recibos</h2><div class="sub">Trabajadores que confirmaron su correo (con un código) para recibir sus recibos. ' + (r.puede ? '' : '⚠️ Este checador no está conectado a la consola de cobro: el envío por correo no funciona.') + '</div>' +
+      (r.lista.length ? r.lista.map(function (x) { return '<div class="aj"><span><b>' + esc(x.nombre) + '</b><br><span class="sub">' + esc(x.correo) + ' · desde ' + esc(x.desde) + '</span></span>' + (estado.ses.dueno ? bt('Quitar', 'data-cor17="' + esc(x.chat) + '"', 'sm') : '') + '</div>'; }).join('') : '<div class="sub" style="margin-top:8px">Nadie todavía.</div>');
+  }).catch(function () {});
+}
+/* ---------- Clics ---------- */
+document.addEventListener('click', function (ev) {
+  var t = ev.target.closest('button'); if (!t) return;
+  var g = function (a) { return t.getAttribute(a); };
+  if (g('data-cor17')) { if (confirm('¿Quitar este correo? Ya no le llegarán sus recibos ahí.')) pintarCorreos17('quitar', g('data-cor17')); return; }
+  if (g('data-x17')) { CERRADOS17[g('data-x17')] = 1; var b = t.closest('.franja17'); if (b) b.remove(); return; }
+  if (g('data-nov17')) { var n = $('nov17'); if (n) n.remove(); if (estado.ses) estado.ses.nov17 = null; api('panelNovedades', [TOKEN, 'visto'], true).catch(function () {}); return; }
+  if (g('data-novs17')) {
+    api('panelNovedades', [TOKEN, 'lista']).then(function (r) {
+      if (!r || !r.ok) return;
+      $('novs17').innerHTML = r.lista.map(function (n) { return '<details class="exp"><summary>Versión ' + esc(n.v) + ' · ' + esc(n.f) + ' — ' + esc(n.titulo) + '</summary><ul>' + n.items.map(function (x) { return '<li class="sub" style="margin:4px 0">' + esc(x) + '</li>'; }).join('') + '</ul></details>'; }).join('');
+    });
+    return;
+  }
+  if (g('data-c15tab')) { C15.tab = g('data-c15tab'); PINTA.costos(); return; }
+  if (g('data-c17sem')) { var L = new Date(C15.sem.lunes + 'T12:00:00'); L.setDate(L.getDate() + Number(g('data-c17sem'))); C15.sem.lunes = L.getFullYear() + '-' + ('0' + (L.getMonth() + 1)).slice(-2) + '-' + ('0' + L.getDate()).slice(-2); C15.sem.r = null; PINTA.costos(); return; }
+  if (g('data-c17') === 'calc') {
+    leerForm17(); var F = C15.form;
+    var que = F.que === 'neto' ? 'neto' : F.que === 'dia' ? 'dia' : 'periodo';
+    var dias = { semanal: 7, catorcenal: 14, quincenal: 15, mensual: 30.4 }[F.tipo] || 7;
+    var monto = Number(String(F.monto).replace(/[$,\s]/g, '')) || 0;
+    api('panelImpuestos', [TOKEN, 'calcular', { que: que === 'neto' ? 'neto' : 'dia', monto: que === 'periodo' || que === 'neto' ? monto / dias : monto, tipo: F.tipo, ingreso: F.ingreso, registro: F.registro, dobles: F.dobles, otros: F.otros }]).then(function (r) {
+      if (r && r.vencido) { vencido(); return; }
+      if (!r || r.error) { aviso((r && r.error) || 'No se pudo.'); return; }
+      C15.calc = r; PINTA.costos();
+    }).catch(function () { aviso('No se pudo conectar.'); });
+    return;
+  }
+  if (g('data-c17') === 'obras' || g('data-c17') === 'obrasXls') {
+    var O = C15.obras; O.desde = $('c17od').value; O.hasta = $('c17oh').value; O.carga = $('c17oc').checked;
+    var xls = g('data-c17') === 'obrasXls';
+    api('panelImpuestos', [TOKEN, 'obras', { desde: O.desde, hasta: O.hasta, carga: O.carga, excel: xls }]).then(function (r) {
+      if (r && r.vencido) { vencido(); return; }
+      if (!r || r.error) { aviso((r && r.error) || 'No se pudo.'); return; }
+      if (xls) { bajarB64(r.b64, r.nombre, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); return; }
+      O.r = r; PINTA.costos();
+    }).catch(function () { aviso('No se pudo conectar.'); });
+    return;
+  }
+  if (g('data-c17ob') !== null && t.hasAttribute('data-c17ob')) { C15.obras.abierta = C15.obras.abierta === g('data-c17ob') ? '' : g('data-c17ob'); PINTA.costos(); return; }
+  if (g('data-c17pres')) {
+    api('panelImpuestos', [TOKEN, 'presupuesto', { obra: g('data-c17pres'), monto: $('c17pm').value, pct: $('c17pp').value }]).then(function (r) {
+      if (!r || r.error) { aviso((r && r.error) || 'No se pudo.'); return; }
+      aviso('Presupuesto guardado.'); C15.obras.abierta = ''; t.disabled = true; var b2 = document.querySelector('[data-c17="obras"]'); if (b2) b2.click();
+    });
+    return;
+  }
+  if (g('data-e17')) {
+    var dat = { zona: $('e17zona').value, estado: $('e17edo').value, isn: $('e17isn').value, aguinaldo: $('e17ag').value, primaVac: $('e17pv').value, prima: $('e17pr').value, base: $('e17base').value };
+    if ($('e17mi')) { dat.metodoIsr = $('e17mi').value; dat.metodoAguinaldo = $('e17ma').value; dat.absorbeImss = $('e17abs').checked; }
+    api('panelImpuestos', [TOKEN, 'empresa', dat]).then(function (r) {
+      if (r && r.vencido) { vencido(); return; }
+      if (!r || r.error) { aviso((r && r.error) || 'No se pudo.'); return; }
+      aviso('Guardado.'); EMP17.empresa = r.empresa; C15.info = null; C15.calc = null; C15.sem.r = null; C15.obras.r = null; memoria = {};
+      var e = $('emp17'); if (e) e.outerHTML = empresa17Html();
+    });
+  }
+});
+
+/* ---------- La franja de comunicados va arriba de cada sección ---------- */
+(function () {
+  Object.keys(PINTA).forEach(function (k) {
+    var f = PINTA[k];
+    PINTA[k] = function () { var r = f.apply(this, arguments); try { ponerArriba17(); } catch (e) { /* nada */ } return r; };
+  });
+})();
+
+/* ================== 17.0 (segunda parte): dónde checa cada quien, permisos en cuadro (con equipo), justificar varias faltas,
+   pastillas de colores en Semana, calendario de festivos y saldos de vacaciones desde Excel ================== */
+var C17 = { donde: null, dondeEd: '', jus: null, cal: false, pmEq: null };
+(function () {
+  var css = '@media (max-width:600px){.tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.tabs>button{white-space:nowrap;flex:none}}' +
+    '.form-l.f17{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));align-items:end}.form-l.f17>label{justify-content:flex-end}.form-l.f17>label>input,.form-l.f17>label>select{min-width:0}' +
+    '.pm17 th,.pm17 td{text-align:center;padding:6px 3px;vertical-align:middle}.pm17 th{vertical-align:bottom}.pm17 td.nom{min-width:240px}.ve17{display:flex;flex-direction:column;gap:5px;align-items:flex-start;margin-top:5px;font-weight:400}.ve17 select{border:1px solid #c9ced4;border-radius:8px;padding:4px 6px;font:inherit;font-size:12.5px;width:230px;max-width:100%}.pm17 th{font-size:10.5px;white-space:normal;min-width:48px;max-width:74px;overflow-wrap:break-word;hyphens:manual;vertical-align:bottom}.pm17 td.nom,.pm17 th.nom{text-align:left}' +
+    '.sw17{position:relative;display:inline-block;width:34px;height:20px;cursor:pointer}.sw17 input{opacity:0;width:0;height:0;position:absolute}' +
+    '.sw17 i{position:absolute;inset:0;background:#c9ced4;border-radius:20px;transition:.15s}.sw17 i:before{content:"";position:absolute;width:14px;height:14px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.15s}' +
+    '.sw17 input:checked+i{background:#1d9a4a}.sw17 input:checked+i:before{transform:translateX(14px)}.sw17 input:focus-visible+i{outline:2px solid #2e6bd6;outline-offset:2px}' +
+    '.sw17.rojo input:checked+i{background:#b42318}' +
+    '.eq17{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:4px 14px;margin-top:8px;max-height:300px;overflow:auto;padding:2px}.eq17 label{display:flex;gap:8px;align-items:center;font-size:13.5px;padding:3px 0;margin:0;min-height:0;line-height:1.3}.eq17 input{width:18px;height:18px;min-height:0;padding:0;margin:0;flex:none}' +
+    '.dn17{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,260px);gap:6px 12px;align-items:center;padding:8px 0;border-bottom:1px solid #eceef0}.dn17 select{border:1px solid #c9ced4;border-radius:8px;padding:6px 8px;font:inherit;width:100%}' +
+    '.dn17 .ob{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 14px}.dn17 .ob label{display:flex;gap:6px;align-items:center;font-size:13px}' +
+    '.j17 .fl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:7px 0;border-bottom:1px solid #eceef0}.j17 .fl .q{min-width:0;flex:1 1 160px;max-width:240px}.j17 .dd{display:flex;gap:6px;flex-wrap:wrap;flex:100 1 280px}.j17 .dd .chip{padding:5px 10px;font-size:13px;white-space:nowrap}' +
+    'td .c{border-radius:999px;padding:3px 9px}td .c.p17-vac{background:#d8f3ef;color:#0b5b52}td .c.p17-inc{background:#fde4ef;color:#8a1b4f}td .c.p17-per{background:#ece7fd;color:#4b2ea8}' +
+    'td .c.p17-fes{background:#f3e8ff;color:#6b21a8}td .c.p17-des{background:#e6eef8;color:#1f4f82}td .c:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin-right:5px;vertical-align:1px;opacity:.75}' +
+    '.cal17{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin-top:10px}.cal17 .m{border:1px solid #e3e6ea;border-radius:10px;padding:8px}' +
+    '.cal17 .m b{display:block;font-size:13px;margin-bottom:4px;text-transform:capitalize}.cal17 .g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;font-size:11.5px}' +
+    '.cal17 .g span{color:#8a939d;font-size:10px}.cal17 .g button{border:0;background:none;font:inherit;padding:4px 0;border-radius:6px;cursor:pointer;color:inherit}' +
+    '.cal17 .g button.f{background:#6b21a8;color:#fff;font-weight:700}.cal17 .g button.fi{outline:1.5px dashed #8a939d;color:#5a6470}.cal17 .g button.h{outline:2px solid #e8741e}' +
+    '.cal17 .g button.dom{color:#b42318}.cal17 .g button:hover{background:#eef0f2}.cal17 .g button.f:hover{background:#581c87}' +
+    '@media (max-width:600px){.dn17{grid-template-columns:1fr}.j17 .fl .q{max-width:none}.cal17{grid-template-columns:repeat(2,1fr)}.pm17 th{min-width:46px}.pm17 td.nom{min-width:178px}.ve17 select{width:172px;font-size:12px}}';
+  var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+})();
+
+/* ---------- Obras: ¿dónde checa cada quien? ---------- */
+(function () {
+  var antes = PINTA.obras;
+  PINTA.obras = function (r) {
+    antes.apply(this, arguments);
+    if (!r || !r.obras) return;
+    $('contenido').insertAdjacentHTML('beforeend', '<div class="caja form" id="donde17">' + dondeHtml17() + '</div>');
+    if (!C17.donde) cargarDonde17();
+  };
+})();
+function cargarDonde17() {
+  api('panelColabora', [TOKEN, 'donde', {}], true).then(function (r) {
+    if (!r || r.vencido || r.error) return;
+    C17.donde = r; var b = $('donde17'); if (b) b.innerHTML = dondeHtml17();
+  }).catch(function () { /* se queda el «Cargando» */ });
+}
+function dondeHtml17() {
+  var D = C17.donde;
+  var h = '<h2>📍 ¿Dónde checa cada quien?</h2><div class="sub">Normal: en cualquier obra activa. Puedes dejar a alguien solo en algunas obras, o que cheque en cualquier lugar (vendedores, choferes, quien hace visitas): ahí no se revisa la ubicación, pero sí queda guardada.</div>';
+  if (!D) return h + '<div class="cargando" style="padding:16px 0">Cargando…</div>';
+  if (!D.lista.length) return h + '<div class="vacio">No hay trabajadores.</div>';
+  var ocultos = D.lista.filter(function (x) { return x.m !== 'todas'; }).length;
+  h += '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px">' + (D.lista.length > 10 ? '<input id="dn17q" type="search" placeholder="Buscar persona…" value="' + esc(C17.dondeQ || '') + '" style="flex:1 1 200px;max-width:320px;border:1px solid #c9ced4;border-radius:8px;padding:7px 10px;font:inherit">' : '') +
+    '<span class="sub">' + (ocultos ? ocultos + ' con regla especial (van primero).' : 'Todos checan normal.') + '</span></div>';
+  var q = String(C17.dondeQ || '').toLowerCase();
+  h += D.lista.slice().sort(function (a, b) { return (a.m === 'todas') - (b.m === 'todas') || a.nombre.localeCompare(b.nombre, 'es', { numeric: true }); }).map(function (x) {
+    var s = '<div class="dn17" data-n="' + esc(x.nombre.toLowerCase()) + '"' + (q && x.nombre.toLowerCase().indexOf(q) < 0 && C17.dondeEd !== x.id ? ' style="display:none"' : '') + '><div><b>' + esc(x.nombre) + '</b>' + (x.asignada ? ' <span class="sub">· asignado a ' + esc(x.asignada) + '</span>' : '') +
+      (x.m === 'algunas' && C17.dondeEd !== x.id ? '<div class="sub">Solo en: ' + x.o.map(esc).join(', ') + '</div>' : '') + '</div>' +
+      '<select data-dn17="' + esc(x.id) + '" aria-label="Dónde checa ' + esc(x.nombre) + '">' +
+      [['todas', 'Normal: cualquier obra activa'], ['algunas', 'Solo en algunas'], ['cualquiera', 'Libre: en cualquier lugar']].map(function (o) {
+        var sel = C17.dondeEd === x.id ? o[0] === 'algunas' : x.m === o[0];
+        return '<option value="' + o[0] + '"' + (sel ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>';
+    if (C17.dondeEd === x.id) {
+      s += '<div class="ob">' + D.obras.map(function (o) { return '<label><input type="checkbox" class="dn17o" value="' + esc(o) + '"' + (x.o.indexOf(o) >= 0 ? ' checked' : '') + '> ' + esc(o) + '</label>'; }).join('') +
+        '</div><div style="grid-column:1/-1">' + fila2(bt('Guardar', 'data-dn17g="' + esc(x.id) + '"', 'osc'), bt('Cancelar', 'data-dn17c="1"')) + '</div>';
+    }
+    return s + '</div>';
+  }).join('');
+  return h;
+}
+function guardarDonde17(chat, m, o, boton) {
+  apiOk('panelColabora', [TOKEN, 'dondeGuardar', { chat: chat, m: m, o: o || [] }], boton, function (r) {
+    C17.donde = { obras: r.obras, lista: r.lista }; C17.dondeEd = ''; aviso(r.texto + ' Quedó en la Bitácora.');
+    var b = $('donde17'); if (b) b.innerHTML = dondeHtml17();
+  });
+}
+document.addEventListener('input', function (ev) {
+  if (ev.target.id !== 'dn17q') return;
+  var q = C17.dondeQ = ev.target.value.toLowerCase();
+  document.querySelectorAll('#donde17 .dn17').forEach(function (r) { r.style.display = !q || r.getAttribute('data-n').indexOf(q) >= 0 ? '' : 'none'; });
+});
+document.addEventListener('change', function (ev) {
+  var s = ev.target.closest('[data-dn17]'); if (!s) return;
+  var chat = s.getAttribute('data-dn17');
+  if (s.value === 'algunas') { C17.dondeEd = chat; $('donde17').innerHTML = dondeHtml17(); return; }
+  C17.dondeEd = ''; guardarDonde17(chat, s.value, [], null);
+});
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest('[data-dn17g],[data-dn17c]'); if (!b) return;
+  if (b.hasAttribute('data-dn17c')) { C17.dondeEd = ''; $('donde17').innerHTML = dondeHtml17(); return; }
+  var o = Array.prototype.slice.call(document.querySelectorAll('.dn17o:checked')).map(function (c) { return c.value; });
+  if (!o.length) { aviso('Elige al menos una obra.'); return; }
+  guardarDonde17(b.getAttribute('data-dn17g'), 'algunas', o, b);
+});
+
+/* ---------- Permisos de encargados en cuadro de interruptores ---------- */
+permisosHtml = function (A) {
+  var X = A.acceso, enc = X.encargados.filter(function (e) { return !e.esDueno; });
+  var h = '<div class="caja form" id="pm17"><h2>👥 Permisos de encargados</h2><div class="sub">El dueño ve y cambia todo. A cada encargado le prendes las secciones que ve, lo dejas «solo ver», o haces que solo vea a la gente de una obra o a <b>su equipo</b>. Se guarda al tocar.</div>';
+  if (!enc.length) return h + '<div class="vacio">No hay otros encargados. Invítalos arriba, en «Encargados».</div></div>';
+  h += '<div class="tabla" style="margin-top:8px"><table class="pm17"><thead><tr><th class="nom">Encargado</th><th>Solo ver</th>' +
+    X.secciones.map(function (s) { return '<th>' + esc(s.nombre) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+    enc.map(function (e) {
+      var pm = e.permisos || {}, sel = pm.secciones && pm.secciones.length ? pm.secciones : X.secciones.map(function (s) { return s.clave; });
+      var eq = pm.equipo && pm.equipo.length ? pm.equipo : null;
+      var ve = eq ? 'e' : pm.obra ? 'o:' + pm.obra : '';
+      return '<tr data-pm17="' + esc(e.chat) + '"><td class="nom"><div>' + esc(e.nombre) + '</div>' +
+        '<div class="ve17"><select class="pm17q" aria-label="A quién ve ' + esc(e.nombre) + '">' +
+        '<option value="">Ve a todos</option>' + X.obras.map(function (o) { return '<option value="o:' + esc(o) + '"' + (ve === 'o:' + o ? ' selected' : '') + '>Solo obra ' + esc(o) + '</option>'; }).join('') +
+        '<option value="e"' + (ve === 'e' ? ' selected' : '') + '>Solo su equipo' + (eq ? ' (' + eq.length + ')' : '') + '</option></select>' +
+        (eq ? '<button type="button" class="mini" data-pm17eq="' + esc(e.chat) + '">Elegir gente</button>' : '') +
+        (ve ? '<select class="pm17b" title="«Ve a todos»: /hoy, /semana y /faltas le salen de todos y con /miequipo solo su gente. Los avisos y lo que cambia siguen siendo solo de su gente." aria-label="Telegram de ' + esc(e.nombre) + '"><option value="equipo">Telegram: solo su gente</option><option value="elegir"' + (pm.bot === 'elegir' ? ' selected' : '') + '>Telegram: ve a todos</option></select>' : '') + '</div></td>' +
+        '<td><label class="sw17 rojo" title="Solo ver: no puede cambiar ni aprobar nada"><input type="checkbox" class="pm17v"' + (pm.soloVer ? ' checked' : '') + ' aria-label="Solo ver ' + esc(e.nombre) + '"><i></i></label></td>' +
+        X.secciones.map(function (s) { return '<td><label class="sw17"><input type="checkbox" class="pm17s" value="' + s.clave + '"' + (sel.indexOf(s.clave) >= 0 ? ' checked' : '') + ' aria-label="' + esc(s.nombre) + ' para ' + esc(e.nombre) + '"><i></i></label></td>'; }).join('') + '</tr>';
+    }).join('') + '</tbody></table></div>';
+  var ed = C17.pmEq && enc.find(function (e) { return e.chat === C17.pmEq.chat; });
+  if (ed) {
+    var lista = X.trabajadores17 || [], elegidos = C17.pmEq.sel;
+    h += '<div class="editor"><b>Equipo de ' + esc(ed.nombre) + '</b><div class="sub">Solo va a ver a estas personas en Hoy, Semana, Pendientes y Trabajadores.</div><div class="eq17">' +
+      lista.map(function (t) { return '<label><input type="checkbox" class="pm17t" value="' + esc(t.id) + '"' + (elegidos.indexOf(t.id) >= 0 ? ' checked' : '') + '> ' + esc(t.nombre) + '</label>'; }).join('') + '</div>' +
+      fila2(bt('Guardar equipo', 'data-pm17eqok="' + esc(ed.chat) + '"', 'osc'), bt('Cancelar', 'data-pm17eqx="1"')) + '</div>';
+  }
+  return h + '</div>';
+};
+function filaPm17(chat) {
+  var tr = document.querySelector('tr[data-pm17="' + CSS.escape(chat) + '"]'); if (!tr) return null;
+  var q = tr.querySelector('.pm17q').value;
+  return { tr: tr, datos: { chat: chat, secciones: Array.prototype.slice.call(tr.querySelectorAll('.pm17s:checked')).map(function (c) { return c.value; }),
+    soloVer: tr.querySelector('.pm17v').checked, obra: q.indexOf('o:') === 0 ? q.slice(2) : '', equipo: [], bot: (tr.querySelector('.pm17b') || {}).value || 'equipo' }, q: q };
+}
+function guardarPm17(datos, boton, alFin) {
+  var A = estado.datos.ajustes.ajustes, enc = (A.acceso.encargados || []).find(function (e) { return e.chat === datos.chat; }) || {};
+  if (datos.equipo && !datos.equipo.length && (enc.permisos || {}).equipo && datos.mantenerEquipo) datos.equipo = enc.permisos.equipo;
+  delete datos.mantenerEquipo;
+  if (!datos.secciones.length) { aviso('Deja al menos una sección prendida.'); repAjustes(); return; }
+  apiOk('panelAcceso', [TOKEN, 'permisos', datos], boton, function (r) { A.acceso = r.acceso; aviso(r.texto + ' Quedó en la Bitácora.'); if (alFin) alFin(); repAjustes(); });
+}
+document.addEventListener('change', function (ev) {
+  var t = ev.target; if (!t.closest('#pm17')) return;
+  var tr = t.closest('tr[data-pm17]'); if (!tr) return;
+  var chat = tr.getAttribute('data-pm17'), f = filaPm17(chat);
+  if (t.classList.contains('pm17q') && t.value === 'e') {
+    var enc = (estado.datos.ajustes.ajustes.acceso.encargados || []).find(function (e) { return e.chat === chat; }) || {};
+    C17.pmEq = { chat: chat, sel: ((enc.permisos || {}).equipo || []).slice(), base: f.datos }; repAjustes();
+    var e = document.querySelector('#pm17 .editor'); if (e) e.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    return;
+  }
+  f.datos.mantenerEquipo = f.q === 'e';
+  guardarPm17(f.datos, null);
+});
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest('[data-pm17eq],[data-pm17eqok],[data-pm17eqx]'); if (!b) return;
+  if (b.hasAttribute('data-pm17eqx')) { C17.pmEq = null; return repAjustes(); }
+  if (b.hasAttribute('data-pm17eq')) {
+    var chat = b.getAttribute('data-pm17eq'), enc = (estado.datos.ajustes.ajustes.acceso.encargados || []).find(function (e) { return e.chat === chat; }) || {};
+    C17.pmEq = { chat: chat, sel: ((enc.permisos || {}).equipo || []).slice(), base: filaPm17(chat).datos }; return repAjustes();
+  }
+  var sel = Array.prototype.slice.call(document.querySelectorAll('.pm17t:checked')).map(function (c) { return c.value; });
+  if (!sel.length) { aviso('Elige al menos a una persona.'); return; }
+  var d = Object.assign({}, filaPm17(b.getAttribute('data-pm17eqok')).datos, { obra: '', equipo: sel });
+  guardarPm17(d, b, function () { C17.pmEq = null; });
+});
+
+/* ---------- Semana: pastillas de colores y justificar varias faltas ---------- */
+function pastillas17() {
+  document.querySelectorAll('#contenido td .c').forEach(function (c) {
+    var t = c.textContent.toLowerCase();
+    var k = /vacacion/.test(t) ? 'p17-vac' : /incapacidad/.test(t) ? 'p17-inc' : /permiso/.test(t) ? 'p17-per' : /festivo/.test(t) ? 'p17-fes' : /descans/.test(t) ? 'p17-des' : '';
+    if (k) c.classList.add(k);
+  });
+}
+(function () {
+  var antes = PINTA.semana;
+  PINTA.semana = function (r) {
+    antes.apply(this, arguments);
+    var s = r && r.semana;
+    if (!s || s.rango || V13.semVista === 'checadas') return;
+    pastillas17();
+    if (estado.ses && estado.ses.soloVer) return;
+    var ch = $('contenido').querySelector('.chips.no-imprimir');
+    if (ch && !ch.querySelector('[data-j17]')) ch.insertAdjacentHTML('beforeend', '<button type="button" class="chip' + (C17.jus && C17.jus.lunes === s.lunes ? ' on' : '') + '" data-j17="abrir">✅ Justificar faltas</button>');
+    if (C17.jus && C17.jus.lunes === s.lunes) {
+      var host = ch || $('contenido').firstChild;
+      if (host) host.insertAdjacentHTML('afterend', '<div class="caja form j17" id="j17">' + jusHtml17() + '</div>');
+    }
+  };
+})();
+function jusHtml17() {
+  var J = C17.jus;
+  var h = '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h2 style="margin:0">✅ Justificar varias faltas</h2><button type="button" class="btn" data-j17="cerrar">Cerrar</button></div>';
+  if (!J.datos) return h + '<div class="cargando" style="padding:16px 0">Buscando faltas de esta semana…</div>';
+  var F = J.datos.faltas;
+  if (!F.length) return h + '<div class="vacio">Esta semana no hay faltas sin justificar. 🎉</div>';
+  var abiertas = F.filter(function (f) { return !f.cerrada; }), por = [], idx = {};
+  F.forEach(function (f) { if (!(f.id in idx)) { idx[f.id] = por.length; por.push({ id: f.id, nombre: f.nombre, dias: [] }); } por[idx[f.id]].dias.push(f); });
+  h += '<div class="sub">Toca los días que quieres justificar (o la casilla de la persona para todos sus días). Los días seguidos de la misma persona quedan como una sola ausencia.</div>' +
+    '<label class="chk" style="margin-top:8px"><input type="checkbox" id="j17todas"' + (abiertas.length && abiertas.every(function (f) { return J.sel[f.id + '|' + f.fecha]; }) ? ' checked' : '') + '> Marcar todas (' + abiertas.length + ')</label>' +
+    por.map(function (p) {
+      var ab = p.dias.filter(function (f) { return !f.cerrada; }), todas = ab.length && ab.every(function (f) { return J.sel[f.id + '|' + f.fecha]; });
+      return '<div class="fl"><input type="checkbox" class="j17p" value="' + esc(p.id) + '"' + (todas ? ' checked' : '') + (ab.length ? '' : ' disabled') + ' aria-label="Todos los días de ' + esc(p.nombre) + '">' +
+        '<b class="q">' + esc(p.nombre) + '</b><span class="dd">' + p.dias.map(function (f) {
+          var k = f.id + '|' + f.fecha;
+          return '<button type="button" class="chip' + (J.sel[k] ? ' on' : '') + '" data-j17d="' + esc(k) + '"' + (f.cerrada ? ' disabled title="Semana cerrada"' : '') + ' aria-pressed="' + (J.sel[k] ? 'true' : 'false') + '">' + esc(f.dia) + '</button>';
+        }).join('') + '</span></div>';
+    }).join('') +
+    '<div class="form-l f17" style="margin-top:10px"><label>Se justifican como<select id="j17tipo">' + J.datos.tipos.map(function (t) { return '<option value="' + t.clave + '"' + (J.tipo === t.clave ? ' selected' : '') + '>' + esc(t.txt) + (t.paga ? ' (se paga)' : '') + '</option>'; }).join('') + '</select></label>' +
+    '<label>Nota (opcional)<input id="j17nota" maxlength="200" value="' + esc(J.nota || '') + '" placeholder="Ej. Junta en oficina"></label></div>';
+  var n = Object.keys(J.sel).filter(function (k) { return J.sel[k]; }).length;
+  return h + fila2(bt(n ? 'Justificar ' + n + ' falta' + (n === 1 ? '' : 's') : 'Marca las faltas', 'data-j17="ok"' + (n ? '' : ' disabled'), 'osc'));
+}
+function pintarJus17() { var b = $('j17'); if (b) b.innerHTML = jusHtml17(); }
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest('[data-j17]'); if (!b) return;
+  var acc = b.getAttribute('data-j17'), s = (estado.datos.semana || {}).semana || {};
+  if (acc === 'cerrar' || (acc === 'abrir' && C17.jus && C17.jus.lunes === s.lunes)) { C17.jus = null; return PINTA.semana(estado.datos.semana); }
+  if (acc === 'abrir') {
+    C17.jus = { lunes: s.lunes, datos: null, sel: {}, tipo: 'con_goce', nota: '' }; PINTA.semana(estado.datos.semana);
+    api('panelColabora', [TOKEN, 'faltas', { lunes: s.lunes }]).then(function (r) {
+      if (r && r.vencido) return vencido();
+      if (!r || r.error) { aviso((r && r.error) || 'No se pudo.'); return; }
+      if (C17.jus && C17.jus.lunes === r.lunes) { C17.jus.datos = r; pintarJus17(); }
+    }).catch(function () { aviso('No se pudo conectar.'); });
+    return;
+  }
+  if (acc === 'ok') {
+    var J = C17.jus; J.tipo = $('j17tipo').value; J.nota = $('j17nota').value;
+    var items = Object.keys(J.sel).filter(function (k) { return J.sel[k]; }).map(function (k) { var p = k.split('|'); return { chat: p[0], fecha: p[1] }; });
+    apiOk('panelColabora', [TOKEN, 'justificar', { items: items, tipo: J.tipo, nota: J.nota }], b, function (r) {
+      aviso(r.texto || 'Listo.'); C17.jus = null; if (typeof memSucia === 'function') memSucia();
+      cargar(true);
+    });
+  }
+});
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest('[data-j17d]'); if (!b || !C17.jus) return;
+  var k = b.getAttribute('data-j17d'); C17.jus.sel[k] = !C17.jus.sel[k];
+  C17.jus.tipo = ($('j17tipo') || {}).value || C17.jus.tipo; C17.jus.nota = ($('j17nota') || {}).value || C17.jus.nota;
+  pintarJus17();
+});
+document.addEventListener('change', function (ev) {
+  if (!C17.jus || !C17.jus.datos) return;
+  var t = ev.target;
+  if (t.id === 'j17todas') { C17.jus.datos.faltas.forEach(function (f) { if (!f.cerrada) C17.jus.sel[f.id + '|' + f.fecha] = t.checked; }); }
+  else if (t.classList.contains('j17p')) { C17.jus.datos.faltas.forEach(function (f) { if (!f.cerrada && f.id === t.value) C17.jus.sel[f.id + '|' + f.fecha] = t.checked; }); }
+  else if (t.id === 'j17tipo') { C17.jus.tipo = t.value; return; }
+  else return;
+  C17.jus.tipo = ($('j17tipo') || {}).value || C17.jus.tipo; C17.jus.nota = ($('j17nota') || {}).value || C17.jus.nota;
+  pintarJus17();
+});
+
+/* ---------- Ajustes: calendario de festivos del año ---------- */
+(function () {
+  var antes = PINTA.ajustes;
+  PINTA.ajustes = function (r) {
+    antes.apply(this, arguments);
+    var A = r && r.ajustes, F = A && A.festivos; if (!F || !F.lista) return;
+    var cajas = document.querySelectorAll('#contenido .caja h2'), caja = null;
+    for (var i = 0; i < cajas.length; i++) if (/Festivos/.test(cajas[i].textContent)) { caja = cajas[i].closest('.caja'); break; }
+    if (!caja) return;
+    var t = caja.querySelector('.tabla');
+    var bar = '<div class="chips" style="margin:8px 0 0"><button type="button" class="chip' + (C17.cal ? '' : ' on') + '" data-cal17="0">📋 Lista</button><button type="button" class="chip' + (C17.cal ? ' on' : '') + '" data-cal17="1">📅 Calendario</button></div>';
+    if (t) { t.insertAdjacentHTML('beforebegin', bar); if (C17.cal) { t.style.display = 'none'; t.insertAdjacentHTML('afterend', calendarioHtml17(F)); } }
+  };
+})();
+function calendarioHtml17(F) {
+  var anio = Number(F.anio), por = {}, hoy = hoyISO();
+  F.lista.forEach(function (f) { por[f.fecha] = f; });
+  var meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  var h = '<div class="cal17" role="grid" aria-label="Calendario de festivos ' + anio + '">';
+  for (var m = 0; m < 12; m++) {
+    var ini = new Date(Date.UTC(anio, m, 1)), dias = new Date(Date.UTC(anio, m + 1, 0)).getUTCDate(), hueco = (ini.getUTCDay() + 6) % 7;
+    h += '<div class="m"><b>' + meses[m] + '</b><div class="g">' + ['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(function (d) { return '<span>' + d + '</span>'; }).join('');
+    for (var i = 0; i < hueco; i++) h += '<i></i>';
+    for (var d = 1; d <= dias; d++) {
+      var iso = anio + '-' + ('0' + (m + 1)).slice(-2) + '-' + ('0' + d).slice(-2), f = por[iso], dow = (hueco + d - 1) % 7;
+      var cl = (f ? (f.activo ? 'f' : 'fi') : '') + (iso === hoy ? ' h' : '') + (dow === 6 && !f ? ' dom' : '');
+      h += '<button type="button" class="' + cl + '" data-cal17d="' + iso + '" title="' + (f ? esc(f.nombre) + (f.activo ? '' : ' (se trabaja)') : 'Agregar festivo este día') + '">' + d + '</button>';
+    }
+    h += '</div></div>';
+  }
+  return h + '</div><div class="sub" style="margin-top:6px"><span class="pill" style="background:#6b21a8;color:#fff">12</span> se descansa · <span class="pill gris" style="outline:1.5px dashed #8a939d">12</span> de ley pero se trabaja · toca un día libre para agregarlo.</div>';
+}
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest('[data-cal17],[data-cal17d]'); if (!b) return;
+  if (b.hasAttribute('data-cal17')) { C17.cal = b.getAttribute('data-cal17') === '1'; return repAjustes(); }
+  var iso = b.getAttribute('data-cal17d'), F = estado.datos.ajustes.ajustes.festivos, f = F.lista.find(function (x) { return x.fecha === iso; });
+  if (f) { aviso(f.nombre + (f.activo ? ': se descansa.' : ': se trabaja (cámbialo en la lista).')); return; }
+  var tipo = $('fsTipo'), fe = $('fsFecha'), no = $('fsNombre');
+  if (tipo) tipo.value = 'fecha';
+  if (fe) fe.value = iso;
+  if (no) { no.focus(); no.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+  aviso('Ponle nombre y toca «+ Agregar festivo». Si es cada año, cambia «Solo una vez».');
+});
+
+/* ---------- Importar: saldos de vacaciones ---------- */
+if (typeof IMP_TIPOS !== 'undefined' && !IMP_TIPOS.some(function (x) { return x[0] === 'vacaciones'; })) IMP_TIPOS.push(['vacaciones', 'Saldos de vacaciones']);
+
+/* ---------- Invitar encargado: lo que va a poder ver, desde la invitación ---------- */
+function permInvHtml17(X) {
+  if (!X || !X.secciones) return '';
+  var gente = X.trabajadores17 || [];
+  return '<div id="inv17" class="inv17"><div style="margin:10px 0 6px"><b>Qué va a poder ver</b> <span class="sub">— entra ya con estos permisos; los cambias cuando quieras en «Permisos de encargados».</span></div>' +
+    '<div class="inv17s">' + X.secciones.map(function (s) {
+      return '<label class="it"><span class="sw17"><input type="checkbox" class="inv17sec" value="' + s.clave + '" checked><i></i></span>' + esc(s.nombre) + '</label>'; }).join('') + '</div>' +
+    '<label class="it" style="margin-top:8px"><span class="sw17 rojo"><input type="checkbox" id="inv17v"><i></i></span>Solo ver (no puede cambiar ni aprobar nada, tampoco desde Telegram)</label>' +
+    '<label style="display:block;margin-top:10px;font-size:12.5px;color:#5a6470">A quién ve<select id="inv17q" style="display:block;margin-top:4px;width:100%;max-width:420px;border:1px solid #c9ced4;border-radius:8px;padding:8px 10px;font:inherit;font-size:14px;min-height:40px"><option value="">A todos</option>' +
+    (X.obras || []).map(function (o) { return '<option value="o:' + esc(o) + '">Solo la gente de la obra ' + esc(o) + '</option>'; }).join('') +
+    (gente.length ? '<option value="e">Solo su equipo (eliges a quién)</option>' : '') + '</select></label>' +
+    '<label id="inv17bw" style="display:none;margin-top:8px;font-size:12.5px;color:#5a6470">En Telegram<select id="inv17b" style="display:block;margin-top:4px;width:100%;max-width:420px;border:1px solid #c9ced4;border-radius:8px;padding:8px 10px;font:inherit;font-size:14px;min-height:40px">' +
+    '<option value="equipo">Solo ve a su gente</option><option value="elegir">Ve a todos en /hoy, /semana y /faltas (con /miequipo, solo su gente)</option></select></label>' +
+    '<div id="inv17eq" class="eq17" style="display:none">' + gente.map(function (t) { return '<label><input type="checkbox" class="inv17t" value="' + esc(t.id) + '"> ' + esc(t.nombre) + '</label>'; }).join('') + '</div>' +
+    '<div class="sub" style="margin-top:6px">Con equipo u obra, en el panel y en los avisos del bot solo le sale su gente, y solo a ellos les puede registrar o cambiar algo.</div></div>';
+}
+function leerPermInv17() {
+  if (!$('inv17') || ($('invSal') && $('invSal').checked)) return undefined;
+  var q = ($('inv17q') || {}).value || '';
+  return { secciones: Array.prototype.slice.call(document.querySelectorAll('.inv17sec:checked')).map(function (c) { return c.value; }),
+    soloVer: !!($('inv17v') || {}).checked, obra: q.indexOf('o:') === 0 ? q.slice(2) : '',
+    equipo: q === 'e' ? Array.prototype.slice.call(document.querySelectorAll('.inv17t:checked')).map(function (c) { return c.value; }) : [],
+    bot: q ? (($('inv17b') || {}).value || 'equipo') : 'equipo' };
+}
+document.addEventListener('change', function (ev) {
+  if (ev.target.id === 'invSal' && $('inv17')) $('inv17').style.display = ev.target.checked ? 'none' : '';
+  if (ev.target.id === 'inv17q' && $('inv17eq')) { $('inv17eq').style.display = ev.target.value === 'e' ? '' : 'none'; if ($('inv17bw')) $('inv17bw').style.display = ev.target.value ? '' : 'none'; }
+});
+(function () {
+  var st = document.createElement('style');
+  st.textContent = '.inv17s{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px 14px}.inv17 .it{display:flex;gap:8px;align-items:center;font-size:13.5px;margin:0;min-height:0;flex-direction:row;color:inherit}' +
+    '.inv17 .sw17{flex:none}';
+  document.head.appendChild(st);
+})();
+
+/* ===== DigiCheck 17.1 (panel) ===== */
+
+/* Nombre corto del lugar para la tarjeta del trabajador («Lugar», «Obra», «Sucursal»…) */
+function lugarCorto171() {
+  var v = estado && estado.ses && estado.ses.lugar, s = (v && v.s) || 'obra';
+  s = String(s).split(' ')[0];
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+(function () {
+  var st = document.createElement('style');
+  st.textContent =
+    /* tarjeta del trabajador: etiquetas en una columna, el lugar no se sale */
+    '.tarjeta .lista-datos.tp171{grid-template-columns:auto minmax(0,1fr);align-items:center}.tp171>span{white-space:nowrap}' +
+    '.tp171 select{width:100%;max-width:100%;text-overflow:ellipsis;min-width:0}' +
+    '.cel171{margin:2px 0 0}.cel171 .mini{font-size:12px;padding:2px 0}' +
+    /* cajas compactas: «Cerrar» junto al título */
+    '.pl14 h2{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.pl14-cerrar{margin-left:auto}' +
+    /* Departamentos, puestos y campos: columnas parejas */
+    '.cat-g{grid-template-columns:repeat(auto-fit,minmax(250px,1fr));align-items:stretch}' +
+    '.cat-l{display:flex;flex-direction:column;gap:4px;min-width:0}.cat-l>.sub{min-height:1.3em}.cat-i{flex:1}' +
+    '.cat-i .aj{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--borde)}.cat-i .aj>span{min-width:0;overflow-wrap:anywhere}' +
+    '.cat-add{margin-top:auto;padding-top:8px}.cat-add input{flex:1 1 100%!important}.cat-add select{flex:1 1 130px!important}.cat-add .btn{flex:0 0 auto}.cat-add:not(:has(select)) input{flex:1 1 150px!important}' +
+    '@supports (grid-template-rows:subgrid){.cat-g{row-gap:0}.cat-l{display:grid;grid-row:span 4;grid-template-rows:subgrid;row-gap:4px;margin-bottom:16px}.cat-add{margin-top:0}}' +
+    /* Ajustes: las listas de opciones se ven completas */
+    '.tarjeta .aj>div:has(>span>select[id^="aj_"]){flex:1 1 100%;min-width:0}.tarjeta .aj span:has(>select[id^="aj_"]){display:flex!important;width:100%;box-sizing:border-box}.tarjeta .aj select[id^="aj_"]{max-width:none!important;flex:1 1 auto;min-width:0;text-overflow:ellipsis}' +
+    /* Diseño del gafete: campos con el mismo estilo y la muestra sin salirse en el celular */
+    '#disGafete label:not(.chk){display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--txt2);margin-top:8px}' +
+    '#disGafete label:not(.chk) input:not([type=color]){border:1px solid var(--borde2);border-radius:8px;padding:8px 10px;font:inherit;font-size:14px;background:var(--sup);color:var(--txt);width:100%;box-sizing:border-box}' +
+    '#disGafete label:not(.chk) input[type=color]{width:56px;height:34px;padding:2px;border:1px solid var(--borde2);border-radius:8px;background:var(--sup)}' +
+    '#gdPrev{min-width:0;max-width:100%}#gdPrev>div{flex-wrap:wrap;justify-content:center;max-width:100%}' +
+    /* Mi plan: la clave plegada */
+    '.lic-clave{margin-top:12px;border-top:1px solid var(--borde);padding-top:10px}.lic-clave summary{cursor:pointer;font-weight:600;font-size:13.5px}';
+  document.head.appendChild(st);
+})();
+
+/* ---------- Ajustes: debajo de cada Sí/No, qué está pasando ahora y qué pasaría con el otro ---------- */
+function sino171(r) {
+  var L = (r && r.ajustes && r.ajustes.lista) || [], ed = (typeof V10 !== 'undefined' && V10.ajEd) || {};
+  L.forEach(function (x) {
+    if (x.tipo !== 'bool' || !x.si) return;
+    var row = document.querySelector('[data-ajrow="' + x.clave + '"]'); if (!row || row.querySelector('.sino171')) return;
+    var on = !!x.valor, txt = row.firstElementChild;
+    row.title = 'Sí: ' + x.si + '\nNo: ' + x.no;
+    var chip = row.querySelector('[data-aj^="valor:"]'); if (chip) chip.setAttribute('aria-label', x.nombre + ': ' + (on ? 'Sí' : 'No') + '. Tocar para cambiar a ' + (on ? 'No' : 'Sí'));
+    txt.insertAdjacentHTML('beforeend', '<div class="sino171 ' + (on ? 'on' : 'off') + '"><b>Ahora (' + (on ? 'Sí' : 'No') + '):</b> ' + esc(on ? x.si : x.no) +
+      ' <button type="button" class="link sino171-b" data-sino171="' + esc(x.clave) + '">¿Y con ' + (on ? 'No' : 'Sí') + '?</button><span class="sino171-o" hidden><b>Con ' + (on ? 'No' : 'Sí') + ':</b> ' + esc(on ? x.no : x.si) + '</span></div>');
+    if (ed.clave === x.clave && ed.vista) {
+      var c = row.nextElementSibling && row.nextElementSibling.querySelector('.confirma');
+      if (c) c.insertAdjacentHTML('beforeend', '<div style="margin-top:6px">Quedaría así: ' + esc(on ? x.no : x.si) + '</div>');
+    }
+  });
+}
+(function () {
+  var aj = PINTA.ajustes;
+  PINTA.ajustes = function (r) { aj.apply(this, arguments); try { sino171(r); } catch (e) { /* nada */ } };
+  var st = document.createElement('style');
+  st.textContent = '.sino171{font-size:12.5px;line-height:1.4;margin-top:5px;padding:5px 8px;border-radius:8px;background:var(--sup2,#f4f6f8);color:var(--txt)}.sino171.on{border-left:3px solid #1a7f37}.sino171.off{border-left:3px solid #98a2b3}' +
+    '.sino171-b{font-size:12px;padding:0 0 0 2px}.sino171-o{display:block;margin-top:4px;color:var(--txt2)}.sino171-o[hidden]{display:none}';
+  document.head.appendChild(st);
+})();
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest('[data-sino171]'); if (!b) return;
+  var o = b.parentNode.querySelector('.sino171-o'); if (!o) return;
+  o.hidden = false; b.hidden = true;
+});
+
+/* ---------- Impuestos 17.1: cómo calcula tu timbrado, aguinaldo y quién paga el IMSS ---------- */
+empresa17Html = (function (antes) {
+  return function () {
+    var h = antes.apply(this, arguments), I = EMP17; if (!I || !I.empresa) return h;
+    var E = I.empresa, dis = I.dueno ? '' : ' disabled', D = E.detectado || {};
+    var nIsr = { periodo: 'por periodo', mes: 'con ajuste al final del mes' }, nAg = { art174: 'art. 174', periodo: 'nómina aparte' };
+    var op = function (v, t, cur) { return '<option value="' + v + '"' + (cur === v ? ' selected' : '') + '>' + t + '</option>'; };
+    var extra = '<label>Cómo calcula el ISR tu timbrado<select id="e17mi"' + dis + '>' + op('', 'Automático' + (D.isr ? ' (tus XML: ' + nIsr[D.isr] + ')' : ' (por periodo)'), E.metodoIsr) +
+      op('periodo', 'Por periodo (cada pago con su tabla)', E.metodoIsr) + op('mes', 'Con ajuste al final del mes', E.metodoIsr) + '</select></label>' +
+      '<label>ISR del aguinaldo y la PTU<select id="e17ma"' + dis + '>' + op('', 'Automático' + (D.aguinaldo ? ' (tus XML: ' + nAg[D.aguinaldo] + ')' : ' (art. 174)'), E.metodoAguinaldo) +
+      op('art174', 'Art. 174 (con la tasa del mes)', E.metodoAguinaldo) + op('periodo', 'Como nómina aparte (tabla del periodo)', E.metodoAguinaldo) + '</select></label>' +
+      '<label class="chk" style="grid-column:1/-1;justify-content:flex-start;text-align:left"><input type="checkbox" id="e17abs"' + dis + (E.absorbeImss ? ' checked' : '') + '> El patrón paga la cuota del IMSS del trabajador (no se le descuenta)</label>';
+    var k = h.indexOf('</div><div class="sub">El estado da');
+    var nota = '<div class="sub" style="margin:6px 0">«Automático» lo saca de los XML de Nómina timbrada (Costos → Revisar timbrados). «Con ajuste al final del mes»: el último pago del mes retiene el ISR del mes completo menos lo ya retenido (lo usan algunos bancos y empresas grandes).</div>';
+    return k < 0 ? h : h.slice(0, k) + extra + h.slice(k, k + 6) + nota + h.slice(k + 6);
+  };
+})(empresa17Html);
+
+revisar17 = function () {
+  var R = C15.rev;
+  if (!R) { if (!C15.cargando) { C15.cargando = true; api('panelImpuestos', [TOKEN, 'revisar', {}]).then(function (r) { C15.cargando = false; if (r && r.ok) { C15.rev = r; if (estado.secc === 'costos') PINTA.costos(); } else aviso((r && r.error) || 'No se pudo.'); }).catch(function () { C15.cargando = false; }); } return '<div class="cargando">Revisando tus recibos…</div>'; }
+  if (!R.lista.length) return '<div class="caja"><div class="vacio">Aún no hay recibos timbrados. Súbelos en Nómina timbrada y aquí verás si DigiCheck calcula igual que tu timbrado.</div></div>';
+  var S = R.resumen, M = R.metodos || {};
+  var h = '<div class="k17"><div><span>Recibos revisados</span><b>' + S.recibos + '</b></div><div><span>ISR igual (±5 ¢)</span><b>' + S.isrIguales + ' de ' + S.recibos + '</b></div>' +
+    (S.isrExplicados ? '<div><span>ISR con explicación</span><b>' + S.isrExplicados + '</b></div>' : '') + '<div><span>IMSS igual (±5 ¢)</span><b>' + S.imssIguales + ' de ' + S.conImss + '</b></div></div>' +
+    '<div class="sub" style="margin:0 2px 8px">ISR ' + (M.isr === 'mes' ? 'con ajuste al final del mes' : 'por periodo') + ' · aguinaldo ' + (M.aguinaldo === 'periodo' ? 'como nómina aparte' : 'con el art. 174') + ' (se cambia en Ajustes → Empresa: impuestos).</div>' +
+    '<div class="tabla"><table><thead><tr><th class="nom">Persona</th><th>Periodo</th><th class="num">Gravado</th><th class="num">ISR recibo</th><th class="num">ISR tablas</th><th class="num">Dif.</th><th class="num">IMSS recibo</th><th class="num">IMSS tablas</th><th class="num">Dif.</th></tr></thead><tbody>' +
+    R.lista.map(function (x) {
+      var d = function (v, expl) { return v === null ? '—' : '<span class="c ' + (Math.abs(v) <= 0.05 ? 'ok' : expl ? 'espera' : Math.abs(v) <= 20 ? 'tarde' : 'falta') + '">' + (v > 0 ? '+' : '') + dinero(v) + '</span>'; };
+      return '<tr><td class="nom">' + esc(x.nombre) + '</td><td>' + esc(x.periodo) + (x.exacto ? '' : '<span class="s">recibo viejo: sin gravado</span>') + (x.nota ? '<span class="s" style="white-space:normal;max-width:260px">' + esc(x.nota) + '</span>' : '') + '</td><td class="num">' + dinero(x.gravado) + '</td><td class="num">' + dinero(x.isrXml) + '</td><td class="num">' + dinero(x.isrTabla) + '</td><td class="num">' + d(x.difIsr, !!x.motivo) +
+        '</td><td class="num">' + dinero(x.imssXml) + '</td><td class="num">' + (x.imssTabla === null ? '—' : dinero(x.imssTabla)) + '</td><td class="num">' + d(x.difImss) + '</td></tr>';
+    }).join('') + '</tbody></table></div>' +
+    (R.paraContador ? '<div class="caja form"><h2>Para tu contador</h2><div class="sub">Los recibos que no cuadran, con los datos exactos para que los revise.</div><textarea id="rev171" rows="5" readonly style="width:100%;margin-top:8px;font-size:12.5px;border:1px solid var(--borde2);border-radius:8px;padding:8px;background:var(--sup);color:var(--txt)">' + esc(R.paraContador) + '</textarea>' +
+      '<div style="margin-top:8px">' + bt('📋 Copiar', 'data-rev171="1"') + '</div></div>' : '') +
+    '<p class="nota">Cuadra si la diferencia es de 5 centavos o menos. En azul: diferencias con explicación (cierre de mes con ajuste del subsidio, semanas cortas). Si casi todos cuadran, puedes confiar en el estimado; lo oficial siempre es tu recibo timbrado.</p>';
+  return h;
+};
+document.addEventListener('click', function (ev) {
+  if (!ev.target.closest('[data-rev171]')) return;
+  var t = $('rev171'); if (!t) return;
+  t.select();
+  try { (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(function () { aviso('Copiado.'); }, function () { document.execCommand('copy'); aviso('Copiado.'); }); } catch (e) { aviso('Selecciónalo y cópialo.'); }
+});
+aguinaldoHtml = (function (antes) {
+  return function (A) {
+    var h = antes.apply(this, arguments);
+    if (!A || !A.filas.some(function (x) { return x.isr !== undefined; })) return h;
+    var tot = function (k) { return A.filas.reduce(function (s, x) { return s + (x[k] || 0); }, 0); };
+    h = h.replace('<th>Aguinaldo</th>', '<th>Aguinaldo</th><th>ISR (estimado)</th><th>Le queda</th>');
+    var partes = h.split('<tr>');   // [antes, encabezado, una por trabajador…, total]
+    A.filas.forEach(function (x, k) {
+      var j = k + 2; if (!partes[j]) return;
+      var celda = '<td class="num"><b>' + (x.sd ? dinero(x.aguinaldo) : '—') + '</b></td>';
+      partes[j] = partes[j].replace(celda, celda + '<td class="num">' + (x.isr !== undefined ? dinero(x.isr) : '—') + '</td><td class="num">' + (x.neto !== undefined ? dinero(x.neto) : '—') + '</td>');
+    });
+    h = partes.join('<tr>');
+    var t = '<td class="num"><b>' + dinero(tot('aguinaldo')) + '</b></td>';
+    h = h.replace(t, t + '<td class="num">' + dinero(tot('isr')) + '</td><td class="num">' + dinero(tot('neto')) + '</td>');
+    return h.replace('Sin XML no hay salario diario: sube sus recibos.</p>', 'Sin XML no hay salario diario: sube sus recibos. ISR estimado ' + (A.metodo === 'periodo' ? 'como nómina aparte (tabla del periodo)' : 'con el art. 174 (la tasa de su sueldo del mes)') + '; 30 UMA están exentas.</p>');
+  };
+})(aguinaldoHtml);
+calc17 = (function (antes) {
+  return function () {
+    var h = antes.apply(this, arguments), c = C15.calc; if (!c || !c.r) return h;
+    var R = c.r, notas = [];
+    if (R.absorbeImss) notas.push('El patrón paga la cuota del IMSS del trabajador (Ajustes → Empresa: impuestos): no se le descuenta y va en tu costo.');
+    if (R.isr && R.isr.rango) notas.push('Semana con faltas: algunos programas de nómina no retienen nada cuando el ISR queda así de chico. Puede quedar entre $0 y ' + dinero(R.isr.rango.max) + '.');
+    return notas.length ? h + '<div class="aviso-rango">' + notas.map(esc).join('<br>') + '</div>' : h;
+  };
+})(calc17);
+
+/* ---------- Plantillas: versiones guardadas, texto original sin perder nada y formatos propios ---------- */
+plantillasHtml = function (A) {
+  var P = A.plantillas, dueno = estado.ses && estado.ses.dueno;
+  if (!P) return '';
+  V12.plTipo = V12.plTipo || 'privacidad';
+  var p = P.lista.find(function (x) { return x.tipo === V12.plTipo; }) || P.lista[0]; V12.plTipo = p.tipo;
+  var ed = V12.plEd && V12.plEd.tipo === p.tipo ? V12.plEd : null, x = ed || p;
+  if (!ed) V12.plDesde = null;
+  var vers = (P.versiones || {})[p.tipo] || [], N = V12.plNuevo;
+  var h = '<div class="caja form" id="plantillas"><h2>📄 Plantillas de formatos</h2><div class="sub">El texto de lo que imprimes desde «📄 Formatos» en cada trabajador. Lo que va entre llaves, como {trabajador}, se llena solo; si falta el dato sale una línea para escribirlo a mano. Tus propios datos entre llaves, como {motivo}, se preguntan al imprimir. Párrafos: deja una línea en blanco entre uno y otro. Revísenlo con su abogado.</div>' +
+    '<div class="chips" style="margin:8px 0">' + P.lista.map(function (y) { return '<button type="button" class="chip' + (y.tipo === p.tipo && !N ? ' on' : '') + '" data-pl="tipo:' + y.tipo + '">' + (y.propio ? '★ ' : '') + esc(y.nombre) + (y.cambiada ? ' ✏️' : '') + '</button>'; }).join('') +
+    (dueno ? '<button type="button" class="chip" data-pl171="nuevo" style="border-style:dashed">➕ Nuevo formato</button>' : '') + '</div>';
+  if (N && dueno) {
+    h += '<div class="editor"><b>Nuevo formato</b><label>Nombre<input id="plNNom" maxlength="60" placeholder="Ej. Acta administrativa" value="' + esc(N.nombre || '') + '"></label>' +
+      '<label>Empezar con<select id="plNBase"><option value="">Hoja en blanco</option><optgroup label="Ejemplos (revísenlos con su abogado)">' + (P.ejemplos || []).map(function (e) { return '<option value="e:' + e.clave + '">' + esc(e.nombre) + '</option>'; }).join('') + '</optgroup>' +
+      '<optgroup label="Copia de">' + P.lista.map(function (y) { return '<option value="c:' + y.tipo + '">' + esc(y.nombre) + '</option>'; }).join('') + '</optgroup></select></label>' +
+      '<div class="sub">Sale en «📄 Formatos» de cada trabajador. Solo se pueden borrar los que tú creas.</div>' +
+      fila2(bt('Crear', 'data-pl171="crear"', 'osc'), bt('Cancelar', 'data-pl171="cancelar"')) + '</div></div>';
+    return h;
+  }
+  if (V12.plDesde) h += '<div class="confirma" style="margin-bottom:8px">Cargaste la versión «' + esc(V12.plDesde) + '». Todavía no se usa: revisa y toca <b>Guardar</b>.</div>';
+  h += (p.propio && dueno ? '<label class="campo">Nombre del formato<input id="plNom" maxlength="60" value="' + esc(ed && ed.nombre !== undefined ? ed.nombre : p.nombre) + '"></label>' : '') +
+    '<label class="campo">Título<input id="plTit" value="' + esc(x.titulo) + '"' + (dueno ? '' : ' disabled') + '></label>' +
+    '<label class="campo">Texto<textarea id="plTxt" rows="12" style="width:100%;border:1px solid #c9ced4;border-radius:8px;padding:9px;font:inherit;font-size:13px"' + (dueno ? '' : ' disabled') + '>' + esc(x.texto) + '</textarea></label>' +
+    (dueno ? '<div class="sub">Toca un dato para ponerlo donde está el cursor:</div><div class="chips" style="margin:4px 0">' + P.variables.map(function (v) { return '<button type="button" class="chip" data-pl="var:' + v.clave + '" title="{' + v.clave + '}">' + esc(v.nombre) + '</button>'; }).join('') + '</div>' : '') +
+    (p.campos && p.campos.length ? '<div class="sub">Se preguntan al imprimir: ' + p.campos.map(function (c) { return '<code>{' + esc(c.clave) + '}</code>'; }).join(' ') + '</div>' : '') +
+    '<label class="campo">Frase final (antes de las firmas)<input id="plCie" value="' + esc(x.cierre) + '"' + (dueno ? '' : ' disabled') + '></label>';
+  if (dueno) {
+    h += fila2(bt('Guardar', 'data-pl="guardar:"', 'osc'), bt('👁️ Vista previa', 'data-pl="ver:"') + bt('💾 Guardar como versión…', 'data-pl171="version"') +
+      bt('↺ Texto original', 'data-pl171="original"') + (p.propio ? bt('Borrar formato', 'data-pl171="borrar"', 'rojo') : ''));
+    if (V12.plVersion) h += '<div class="editor"><label>Nombre de la versión<input id="plVNom" maxlength="60" placeholder="Ej. Navidad 2026, con cláusula de bonos…"></label><div class="sub">Se guarda lo que ves ahora en el editor (aunque no lo hayas guardado).</div>' + fila2(bt('Guardar versión', 'data-pl171="versionOk"', 'osc'), bt('Cancelar', 'data-pl171="versionNo"')) + '</div>';
+    if (V12.plOrig) h += '<div class="editor"><div class="confirma">¿Regresar «' + esc(p.nombre) + '» al texto original? ' + (p.cambiada ? 'Lo que tiene ahora se guarda solo en «Versiones guardadas», para que no lo pierdas.' : 'Ya tiene el texto original.') + '</div>' +
+      fila2(bt('Sí, regresar al original', 'data-pl171="originalOk"', 'osc'), bt('Cancelar', 'data-pl171="originalNo"')) + '</div>';
+    if (V12.plBorrar) h += '<div class="editor"><div class="confirma">¿Borrar el formato «' + esc(p.nombre) + '» y sus versiones? Los que ya imprimiste no cambian.</div>' + fila2(bt('Sí, borrar', 'data-pl171="borrarOk"', 'rojo'), bt('Cancelar', 'data-pl171="borrarNo"')) + '</div>';
+  } else h += '<div class="sub">Solo el dueño cambia las plantillas.</div>';
+  if (vers.length) h += '<div style="margin-top:12px"><b style="font-size:13.5px">Versiones guardadas</b><div class="chips" style="margin:6px 0 0">' + vers.map(function (v, i) {
+    return '<span class="chip" style="display:inline-flex;gap:6px;align-items:center" title="' + esc((v.quien ? v.quien + ' · ' : '') + String(v.fecha || '').slice(0, 10)) + '">' + esc(v.nombre) +
+      (dueno ? '<button type="button" class="mini" data-pl171="cargar:' + i + '">Cargar</button><button type="button" class="mini peligro" data-pl171="quitarV:' + i + '" aria-label="Quitar versión ' + esc(v.nombre) + '">✕</button>' : '') + '</span>';
+  }).join('') + '</div></div>';
+  if (V12.plVer) h += '<div class="sub" style="margin-top:10px;font-weight:600">Vista previa (con un trabajador de ejemplo):</div><div style="border:1px solid #dde1e5;border-radius:10px;padding:14px;background:#fff">' + docImp(plantillaPrevia(A, x), { trabajador: { nombre: P.valores.trabajador, curp: P.valores.curp } }) + '</div>';
+  return h + '</div>';
+};
+plLeer = (function (antes) {
+  return function () { var r = antes(); var n = $('plNom'); if (n) r.nombre = n.value; if (V12.plDesde) r.desdeVersion = V12.plDesde; return r; };
+})(plLeer);
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest('[data-pl]');
+  if (b && /^tipo:/.test(b.getAttribute('data-pl'))) { V12.plNuevo = null; V12.plVersion = V12.plOrig = V12.plBorrar = false; }
+}, true);
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest('[data-pl171]'); if (!b) return;
+  var a = b.getAttribute('data-pl171'), P = estado.datos.ajustes.ajustes.plantillas;
+  var listo = function (r) { estado.datos.ajustes.ajustes.plantillas = r.plantillas; aviso(r.texto + ' Quedó en la Bitácora.'); plRepintar(); };
+  if (a === 'nuevo') { V12.plNuevo = {}; return plRepintar(); }
+  if (a === 'cancelar') { V12.plNuevo = null; return plRepintar(); }
+  if (a === 'crear') {
+    var base = ($('plNBase') || {}).value || '', d = { nombre: ($('plNNom') || {}).value || '' };
+    if (/^e:/.test(base)) d.ejemplo = base.slice(2); else if (/^c:/.test(base)) d.copiaDe = base.slice(2);
+    return apiOk('panelPlantilla', [TOKEN, 'nuevo', d], b, function (r) { V12.plNuevo = null; V12.plTipo = r.id; V12.plEd = null; listo(r); });
+  }
+  if (a === 'version') { V12.plVersion = true; plLeer(); return plRepintar(); }
+  if (a === 'versionNo') { V12.plVersion = false; return plRepintar(); }
+  if (a === 'versionOk') {
+    var e = V12.plEd || plLeer(), dv = { tipo: V12.plTipo, nombre: ($('plVNom') || {}).value || '', titulo: e.titulo, texto: e.texto, cierre: e.cierre };
+    return apiOk('panelPlantilla', [TOKEN, 'version', dv], b, function (r) { V12.plVersion = false; listo(r); });
+  }
+  if (a === 'original') { V12.plOrig = true; return plRepintar(); }
+  if (a === 'originalNo') { V12.plOrig = false; return plRepintar(); }
+  if (a === 'originalOk') return apiOk('panelPlantilla', [TOKEN, 'restaurar', { tipo: V12.plTipo }], b, function (r) { V12.plOrig = false; V12.plEd = null; listo(r); });
+  if (a === 'borrar') { V12.plBorrar = true; return plRepintar(); }
+  if (a === 'borrarNo') { V12.plBorrar = false; return plRepintar(); }
+  if (a === 'borrarOk') return apiOk('panelPlantilla', [TOKEN, 'borrar', { tipo: V12.plTipo }], b, function (r) { V12.plBorrar = false; V12.plTipo = 'privacidad'; V12.plEd = null; listo(r); });
+  var m = a.split(':'), v = ((P.versiones || {})[V12.plTipo] || [])[Number(m[1])];
+  if (m[0] === 'cargar' && v) { var nom = ($('plNom') || {}).value; V12.plEd = { tipo: V12.plTipo, titulo: v.titulo, texto: v.texto, cierre: v.cierre, nombre: nom }; V12.plDesde = v.nombre; V12.plVer = false; plRepintar(); var c = $('plantillas'); if (c) c.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+  if (m[0] === 'quitarV' && v) return apiOk('panelPlantilla', [TOKEN, 'versionQuitar', { tipo: V12.plTipo, i: Number(m[1]) }], b, listo);
+});
+
+/* «📄 Formatos» de cada trabajador: también los formatos propios (con los datos que se piden al imprimir) */
+abrirFormatos = (function (antes) {
+  return function (chat) {
+    antes(chat);
+    var cont = document.querySelector('#hoja .tipos'); if (!cont) return;
+    cont.insertAdjacentHTML('beforeend', '<div id="fmt171" class="sub">Buscando tus formatos…</div>');
+    api('panelFormato', [TOKEN, 'lista', chat], true).then(function (r) {
+      var x = $('fmt171'); if (!x) return;
+      if (!r || !r.ok || !r.lista.length) { x.remove(); return; }
+      V12.fmt171 = r.lista;
+      x.outerHTML = r.lista.map(function (f) { return bt('★ ' + esc(f.nombre), 'data-fimp171="' + esc(f.id) + ':' + esc(chat) + '"'); }).join('');
+    }).catch(function () { var x = $('fmt171'); if (x) x.remove(); });
+  };
+})(abrirFormatos);
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest('[data-fimp171]'); if (!b) return;
+  var p = b.getAttribute('data-fimp171').split(':'), id = p[0], chat = p.slice(1).join(':');
+  var f = (V12.fmt171 || []).find(function (y) { return y.id === id; }); if (!f) return;
+  var imprimirYa = function (extra, boton) {
+    apiOk('panelFormato', [TOKEN, id, chat, extra || {}], boton, function (d) { imprimir(docImp(d.plantilla, d), false, (d.nombreFormato || f.nombre) + ' - ' + d.trabajador.nombre); });
+  };
+  if (!f.campos.length) return imprimirYa({}, b);
+  hojaHtml('<div style="display:flex;justify-content:space-between;align-items:center"><h3>' + esc(f.nombre) + '</h3>' + bt('Cerrar', 'data-cerrar') + '</div>' +
+    '<div class="sub">Llena lo que quieras que salga impreso. Lo que dejes vacío sale como línea para escribirlo a mano.</div><div class="editor">' +
+    f.campos.map(function (c) { return '<label>' + esc(c.nombre) + '<textarea data-fc171="' + esc(c.clave) + '" rows="2" style="min-height:44px"></textarea></label>'; }).join('') +
+    fila2(bt('🖨️ Imprimir', 'data-fimp171ok="' + esc(id) + ':' + esc(chat) + '"', 'osc')) + '</div>');
+  V12.fmt171Ok = imprimirYa;
+});
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest('[data-fimp171ok]'); if (!b || !V12.fmt171Ok) return;
+  var extra = {}; document.querySelectorAll('[data-fc171]').forEach(function (t) { extra[t.getAttribute('data-fc171')] = t.value; });
+  V12.fmt171Ok(extra, b);
+});
+
+/* ---------- Ajustes → Sistema: respaldo mensual en Excel ---------- */
+function respMes171Html(l) {
+  return '<div class="caja form" id="respMes171"><h2>📦 Respaldo mensual (Excel)</h2><div class="sub">El día 1 de cada mes se guarda solo un Excel con toda la información (sin fotos) en la nube de DigiCheck. Se quedan los últimos 12. Bájalo y guárdalo donde quieras.</div>' +
+    (l.length ? '<div class="tabla" style="margin-top:8px"><table><thead><tr><th>Respaldo</th><th>Cuándo</th><th class="num">Tamaño</th><th></th></tr></thead><tbody>' + l.map(function (x) {
+      return '<tr><td style="white-space:normal">' + esc(x.nombre) + (x.quien && x.quien !== 'automático' ? '<span class="s">lo hizo ' + esc(x.quien) + '</span>' : '') + '</td><td>' + esc(x.cuando) + '</td><td class="num">' + (x.kb ? (x.kb >= 1024 ? (x.kb / 1024).toFixed(1) + ' MB' : x.kb + ' KB') : '—') + '</td><td>' + bt('⬇️ Bajar', 'data-respmes="bajar:' + esc(x.id) + '"', 'sm') + '</td></tr>';
+    }).join('') + '</tbody></table></div>' : '<div class="vacio" style="padding:10px 0">Todavía no hay. El primero se hace el día 1 del mes que viene, o ahora con el botón.</div>') +
+    '<div style="margin-top:8px">' + bt('Hacer uno ahora', 'data-respmes="ahora:"') + '</div></div>';
+}
+(function () {
+  var aj = PINTA.ajustes;
+  PINTA.ajustes = function (r) {
+    aj.apply(this, arguments);
+    var l = r && r.ajustes && r.ajustes.respaldosMes;
+    if (!l || !estado.ses || !estado.ses.dueno || $('respMes171')) return;
+    $('contenido').insertAdjacentHTML('beforeend', respMes171Html(l));
+  };
+})();
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest('[data-respmes]'); if (!b) return;
+  var p = b.getAttribute('data-respmes').split(':'), acc = p[0], id = p.slice(1).join(':');
+  apiOk('panelRespaldoMes', [TOKEN, acc, id], b, function (r) {
+    if (r.b64) { bajarB64(r.b64, r.nombre, XLSX_MIME); aviso('Descargando el respaldo.'); return; }
+    aviso(r.texto || 'Listo.');
+    if (r.lista) { var e = $('respMes171'); if (e) e.outerHTML = respMes171Html(r.lista.map(function (x) { return { id: x.id, nombre: x.nombre, cuando: x.cuando, kb: x.kb, quien: x.quien }; })); }
+  });
+});
+
+/* ---------- Nómina timbrada: arrastrar y soltar los XML (de cualquier programa: todos son el mismo XML del SAT) ---------- */
+fiscalSubirHtml = (function (antes) {
+  return function () {
+    return antes.apply(this, arguments).replace('<label class="subir-l">Toca para elegir los ZIP, o los XML y PDF (puedes elegir varios a la vez, de varios trabajadores)',
+      '<label class="subir-l" id="fsZona"><b style="font-size:15px">📥 Arrastra aquí los XML, PDF o ZIP</b><br>o toca para elegirlos (varios a la vez, de varios trabajadores)' +
+      '<span class="sub" style="display:block;margin-top:6px">Sirven los de CONTPAQi, Aspel NOI, Nóminas del portal del SAT o cualquier otro programa: todos timbran el mismo XML de nómina del SAT.</span>');
+  };
+})(fiscalSubirHtml);
+function leerXml171(files) {
+  var l = Array.prototype.slice.call(files || []).filter(function (f) { return /\.(xml|pdf|zip)$/i.test(f.name); });
+  if (!l.length) { aviso('Solo XML, PDF o ZIP.'); return; }
+  aviso('Leyendo ' + l.length + ' archivo' + (l.length === 1 ? '' : 's') + '…');
+  Promise.all(l.map(function (f) {
+    return new Promise(function (ok, mal) { var r = new FileReader(); r.onload = function () { ok({ nombre: f.name, mime: f.type || '', b64: String(r.result).split(',')[1] }); }; r.onerror = function () { mal('No pude leer ' + f.name); }; r.readAsDataURL(f); });
+  })).then(function (arr) {
+    V12.fisSubir = { archivos: arr, asignar: {} };
+    return api('panelFiscal', [TOKEN, 'revisar', { archivos: arr }]).then(function (r) {
+      if (r.error) { aviso(r.error); return; }
+      V12.fisSubir.items = r.items; V12.fisSubir.trabajadores = r.trabajadores; PINTA.fiscal(estado.datos.fiscal);
+    });
+  }).catch(function (e) { aviso(String(e)); });
+}
+(function () {
+  // en Nómina timbrada, soltar los archivos en cualquier parte de la página también sirve (y el navegador no los abre)
+  var activo = function () { return estado.secc === 'fiscal' && $('fsArch'); };
+  document.addEventListener('dragover', function (ev) { if (!activo()) return; ev.preventDefault(); var z = $('fsZona'); if (z) z.classList.add('sobre'); });
+  document.addEventListener('dragleave', function (ev) { if (!activo() || ev.relatedTarget) return; var z = $('fsZona'); if (z) z.classList.remove('sobre'); });
+  document.addEventListener('drop', function (ev) {
+    if (!activo()) return;
+    ev.preventDefault(); var z = $('fsZona'); if (z) z.classList.remove('sobre');
+    leerXml171(ev.dataTransfer && ev.dataTransfer.files);
+  });
+  var st = document.createElement('style');
+  st.textContent = '#fsZona{padding:22px 16px;transition:background .15s,border-color .15s}#fsZona.sobre,.subir-l.sobre{border-color:var(--ac,#e8741e);background:rgba(232,116,30,.08)}';
+  document.head.appendChild(st);
+})();
+
+/* ---------- Kioscos: tema con imagen a pantalla completa, arrastrar para acomodar, velo, desenfoque y vista previa por aparato ---------- */
+var K171 = { disp: 'h', fondos: {} };
+function temaActual171() { return V12.temaEd && (V12.temaEd.tema === 'propio' || V12.temaEd.editando) ? V12.temaEd.datos : (!V12.temaEd && V12.temaGuardado ? V12.temaGuardado.datos : null); }
+function rgb171(h) { h = String(h || '').replace('#', ''); return /^[0-9a-f]{6}$/i.test(h) ? [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)] : null; }
+temaCampos = function (t) {
+  var hay = !!(t.fondo || t.fondoUri), m = t.modo || 'panel';
+  var chip = function (attr, v, txt, cur) { return '<button type="button" class="chip' + (cur === v ? ' on' : '') + '" data-tm171="' + attr + ':' + v + '">' + txt + '</button>'; };
+  var h = '<div class="form-l"><label>Color de los botones<input type="color" id="tmColor" value="' + esc(t.color || '#e8741e') + '"></label><label>Mensaje de bienvenida<input id="tmBien" maxlength="120" value="' + esc(t.bienvenida || '') + '" placeholder="ej. Bienvenidos · La seguridad es primero"></label></div>' +
+    '<label class="chk"><input type="checkbox" id="tmLogo"' + (t.logo === false ? '' : ' checked') + '> Mostrar el logo</label>' +
+    '<div class="tm171"><b>Imagen de fondo</b> <label class="mini" style="cursor:pointer;display:inline-block;margin:6px 0">🖼️ ' + (hay ? 'Cambiar imagen' : 'Poner imagen') + '<input type="file" accept="image/*" id="tmFondo" style="display:none"></label>' +
+    (hay ? ' <button type="button" class="mini peligro" data-tm="sinFondo:">Quitar imagen</button>' : '') +
+    '<div class="sub">Tamaño recomendado: 1920 × 1200 (tablet) o 1920 × 1080, en JPG. Si es más grande se achica sola (unos 300 KB). Usa fotos tuyas o libres de derechos.</div>' + (K171.info ? '<div class="sub" style="color:var(--txt)">' + esc(K171.info) + '</div>' : '');
+  if (hay) h += '<div class="sub" style="margin-top:8px;font-weight:600">Dónde va</div><div class="chips">' + chip('modo', 'panel', 'Solo abajo', m) + chip('modo', 'completo', 'Toda la pantalla', m) + chip('modo', 'encabezado', 'Solo el encabezado', m) + '</div>' +
+    '<div class="form-l"><label>Velo (para que se lea)<span class="chips" style="margin:2px 0">' + chip('velo', 'oscuro', 'Oscuro', t.velo || 'oscuro') + chip('velo', 'claro', 'Claro', t.velo || 'oscuro') + '</span><input type="range" id="tmOsc" min="0" max="85" value="' + (t.oscurecer === undefined ? 45 : t.oscurecer) + '"></label>' +
+    '<label>Acercar (zoom)<input type="range" id="tmZoom" min="100" max="300" value="' + (t.zoom || 100) + '"></label><label>Desenfocar<input type="range" id="tmBlur" min="0" max="12" value="' + (t.blur || 0) + '"></label></div>' +
+    '<div class="sub">👆 Arrastra la imagen en la vista previa para acomodarla.</div>';
+  else h += '<input type="hidden" id="tmOsc" value="' + (t.oscurecer === undefined ? 45 : t.oscurecer) + '">';
+  h += '</div><div class="tm171"><b>Velo del encabezado</b> <span class="sub">(la franja de arriba con la hora y el logo, que siempre quedan encima)</span><div class="form-l"><label>Color<input type="color" id="tmHColor" value="' + esc(t.hColor || '#1f262e') + '"></label>' +
+    '<label>Fuerza<input type="range" id="tmHFuerza" min="0" max="90" value="' + (t.hFuerza || 0) + '"></label></div></div>';
+  return h;
+};
+function estiloFondo171(t) {
+  var fx = t.fx === undefined ? 50 : t.fx, fy = t.fy === undefined ? 50 : t.fy, z = (t.zoom || 100) / 100;
+  return 'background-position:' + fx + '% ' + fy + '%;transform-origin:' + fx + '% ' + fy + '%;' + (z > 1 ? 'transform:scale(' + z + ');' : '') + (t.blur ? 'filter:blur(' + (t.blur * 0.4) + 'px);' : '');
+}
+temaPrevia = function (t) {
+  var uri = t.fondoUri || K171.fondos[t.fondo] || '', m = t.fondo || t.fondoUri ? (t.modo || 'panel') : 'nada', o = (t.oscurecer === undefined ? 45 : t.oscurecer) / 100;
+  var velo = 'rgba(' + (t.velo === 'claro' ? '255,255,255' : '0,0,0') + ',' + o + ')', hc = rgb171(t.hColor), hf = (t.hFuerza || 0) / 100;
+  var lum = K171.lum[t.fondo || 'x'], ef = lum === undefined ? 80 : lum * (1 - o) + (t.velo === 'claro' ? 255 : 0) * o;
+  var txtPanel = m === 'panel' || m === 'completo' ? (ef > 150 ? '#1d232b' : '#fff') : '#1d232b';
+  var efH = m === 'panel' || m === 'nada' ? 31 : hc && hf ? (0.299 * hc[0] + 0.587 * hc[1] + 0.114 * hc[2]) * hf + ef * (1 - hf) : (m === 'completo' ? ef * 0.6 : ef);
+  var txtTop = efH > 150 ? '#1d232b' : '#fff';
+  var dims = { h: [440, 275], v: [250, 400], c: [210, 430] }[K171.disp];
+  var capa = '<div class="pv-img" ' + (uri ? 'style="background-image:url(' + uri + ');' + estiloFondo171(t) + '"' : (t.fondo ? 'data-tmfondo="' + esc(t.fondo) + '" style="' + estiloFondo171(t) + '"' : '')) + '></div><div class="pv-velo" style="background:' + velo + '"></div>';
+  var topBg = hc && hf ? 'rgba(' + hc.join(',') + ',' + hf + ')' : m === 'completo' ? 'linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,0))' : (m === 'encabezado' ? 'transparent' : '#1f262e');
+  var cards = ''; for (var i = 0; i < (K171.disp === 'h' ? 8 : 6); i++) cards += '<span class="pv-card"><i></i>Nombre</span>';
+  return '<div class="sub" style="margin-top:8px;font-weight:600">Vista previa</div><div class="chips" style="margin:4px 0">' +
+    [['h', 'Tablet acostada'], ['v', 'Tablet parada'], ['c', 'Celular']].map(function (d) { return '<button type="button" class="chip' + (K171.disp === d[0] ? ' on' : '') + '" data-tm171="disp:' + d[0] + '">' + d[1] + '</button>'; }).join('') + '</div>' +
+    '<div class="pv171 m-' + m + '" id="tmPrev" style="width:' + dims[0] + 'px;height:' + dims[1] + 'px">' +
+    (m === 'completo' ? '<div class="pv-capa" style="inset:0">' + capa + '</div>' : '') +
+    '<div class="pv-top" style="background:' + topBg + ';color:' + txtTop + '">' + (m === 'encabezado' ? '<div class="pv-capa" style="inset:0;z-index:-1">' + capa + '</div>' : '') +
+    (t.logo !== false && LOGO ? '<img src="' + LOGO + '" alt="">' : '') + '<span class="pv-emp"><b>' + EMPRESA + '</b><small>Checador</small></span><span class="pv-hora">9:41 a. m.</span></div>' +
+    '<div class="pv-panel" style="' + (m === 'panel' ? 'background:transparent' : m === 'completo' ? 'background:transparent' : '') + '">' + (m === 'panel' ? '<div class="pv-capa" style="inset:0;z-index:-1;border-radius:14px 14px 0 0">' + capa + '</div>' : '') +
+    '<b class="pv-h1" style="color:' + txtPanel + '">Toca tu nombre para checar</b>' + (t.bienvenida ? '<span class="pv-bien" style="color:' + txtPanel + '">' + esc(t.bienvenida) + '</span>' : '') +
+    '<span class="pv-btn" style="background:' + esc(t.color || '#e8741e') + '">📷 Escanear gafete</span><div class="pv-grid">' + cards + '</div></div></div>';
+};
+(function () {
+  var st = document.createElement('style');
+  st.textContent = '.tm171{border-top:1px solid var(--borde);margin-top:10px;padding-top:8px}.tm171 .chips{margin:4px 0}.form-l input[type=color]{width:64px!important;min-height:38px;padding:3px!important;cursor:pointer}' +
+    '.pv171{position:relative;overflow:hidden;border-radius:14px;background:#1f262e;display:flex;flex-direction:column;max-width:100%;margin:6px 0 4px;box-shadow:0 0 0 6px #2b333d,0 6px 18px rgba(0,0,0,.25);user-select:none;touch-action:none;cursor:grab;isolation:isolate}' +
+    '.pv171.arrastra{cursor:grabbing}.pv-capa{position:absolute;overflow:hidden}.pv-img{position:absolute;inset:-6px;background-size:cover;background-repeat:no-repeat}.pv-velo{position:absolute;inset:0}' +
+    '.pv-top{position:relative;z-index:1;display:flex;align-items:center;gap:6px;padding:7px 9px;font-size:10px;isolation:isolate}.pv-top img{max-height:18px;max-width:54px;background:#fff;border-radius:4px;padding:1px 3px}.pv-emp b{display:block;font-size:11px}.pv-emp small{opacity:.75}.pv-hora{margin-left:auto;font-weight:700;font-size:13px}' +
+    '.pv-panel{position:relative;z-index:1;flex:1;background:#eef0f2;border-radius:14px 14px 0 0;padding:8px;display:flex;flex-direction:column;align-items:center;gap:5px;isolation:isolate;overflow:hidden}' +
+    '.pv-h1{font-size:12px}.pv-bien{font-size:9.5px}.pv-btn{color:#fff;font-weight:700;font-size:9px;padding:4px 8px;border-radius:7px}.pv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:5px;width:100%}' +
+    '.pv-card{background:#fff;border-radius:7px;padding:5px 2px;font-size:8px;color:#1d232b;display:flex;flex-direction:column;align-items:center;gap:3px}.pv-card i{width:20px;height:20px;border-radius:50%;background:#d9e0e7}';
+  document.head.appendChild(st);
+})();
+K171.lum = {};
+/* fondos que vienen de Drive: se guardan para no pedirlos otra vez, y se mide qué tan claros son */
+cargarFondosTema = function () {
+  document.querySelectorAll('[data-tmfondo]').forEach(function (e) {
+    var id = e.getAttribute('data-tmfondo');
+    if (K171.fondos[id]) { e.style.backgroundImage = 'url(' + K171.fondos[id] + ')'; e.removeAttribute('data-tmfondo'); return; }
+    api('panelFoto', [TOKEN, 'drive', id], true).then(function (u) { if (!u) return; K171.fondos[id] = u; medirLum171(id, u); document.querySelectorAll('[data-tmfondo="' + id + '"]').forEach(function (x) { x.style.backgroundImage = 'url(' + u + ')'; x.removeAttribute('data-tmfondo'); }); });
+  });
+};
+function medirLum171(id, uri, luego) {
+  var im = new Image();
+  im.onload = function () {
+    try { var c = document.createElement('canvas'); c.width = c.height = 24; var x = c.getContext('2d'); x.drawImage(im, 0, 0, 24, 24); var d = x.getImageData(0, 0, 24, 24).data, s = 0; for (var i = 0; i < d.length; i += 4) s += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; K171.lum[id] = s / (d.length / 4); } catch (e) { /* nada */ }
+    var t = temaActual171(); if (t && t.fondo === id) repPrevia171(); if (luego) luego();
+  };
+  im.src = uri;
+}
+function repPrevia171() { var t = temaActual171() || (V12.temaEd && V12.temaEd.datos); var p = $('tmPrev'); if (!p || !t) return; var c = p.previousElementSibling, cc = c && c.previousElementSibling; p.outerHTML = temaPrevia(t); if (c && c.classList.contains('chips')) c.remove(); if (cc && /Vista previa/.test(cc.textContent)) cc.remove(); cargarFondosTema(); }
+leerTema = (function (antes) {
+  return function () { var t = antes(); leerNuevos171(t); return t; };
+})(leerTema);
+function leerNuevos171(t) {
+  if (!t) return;
+  if ($('tmZoom')) t.zoom = Number($('tmZoom').value);
+  if ($('tmBlur')) t.blur = Number($('tmBlur').value);
+  if ($('tmHFuerza')) { t.hFuerza = Number($('tmHFuerza').value); t.hColor = t.hFuerza ? $('tmHColor').value : ''; }
+  if ($('tmColor')) { t.color = $('tmColor').value; t.bienvenida = $('tmBien').value; t.logo = $('tmLogo').checked; }
+  if ($('tmOsc')) t.oscurecer = Number($('tmOsc').value);
+  if ((t.fondo || t.fondoUri) && !t.modo) t.modo = 'panel';
+}
+document.addEventListener('input', function (ev) {
+  if (!/^tm(Zoom|Blur|HFuerza|HColor|Osc|Color|Bien)$/.test(ev.target.id || '')) return;
+  var t = temaActual171(); if (!t) return;
+  leerNuevos171(t); repPrevia171();
+});
+document.addEventListener('change', function (ev) { if (ev.target.id === 'tmLogo') { var t = temaActual171(); if (t) { leerNuevos171(t); repPrevia171(); } } });
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest('[data-tm171]'); if (!b) return;
+  var p = b.getAttribute('data-tm171').split(':'), t = temaActual171();
+  if (p[0] === 'disp') { K171.disp = p[1]; if (t) leerNuevos171(t); return repAjustes(); }
+  if (!t) return;
+  leerNuevos171(t); t[p[0]] = p[1]; repAjustes();
+});
+/* arrastrar la imagen en la vista previa para escoger qué parte se ve */
+(function () {
+  var A = null;
+  document.addEventListener('pointerdown', function (ev) {
+    var pv = ev.target.closest && ev.target.closest('#tmPrev'), t = temaActual171();
+    if (!pv || !t || !(t.fondo || t.fondoUri)) return;
+    A = { x: ev.clientX, y: ev.clientY, fx: t.fx === undefined ? 50 : t.fx, fy: t.fy === undefined ? 50 : t.fy, w: pv.offsetWidth, h: pv.offsetHeight, t: t, pv: pv };
+    pv.classList.add('arrastra'); try { pv.setPointerCapture(ev.pointerId); } catch (e) { /* nada */ }
+    ev.preventDefault();
+  });
+  document.addEventListener('pointermove', function (ev) {
+    if (!A) return;
+    var z = (A.t.zoom || 100) / 100, k = 120 / z;
+    A.t.fx = Math.max(0, Math.min(100, Math.round(A.fx - (ev.clientX - A.x) / A.w * k)));
+    A.t.fy = Math.max(0, Math.min(100, Math.round(A.fy - (ev.clientY - A.y) / A.h * k)));
+    A.pv.querySelectorAll('.pv-img').forEach(function (i) { i.style.backgroundPosition = A.t.fx + '% ' + A.t.fy + '%'; i.style.transformOrigin = A.t.fx + '% ' + A.t.fy + '%'; });
+  });
+  document.addEventListener('pointerup', function () { if (A) { A.pv.classList.remove('arrastra'); A = null; } });
+})();
+/* la imagen se achica sola antes de subirla (máximo 1920 px y unos 300 KB) */
+function achicarImagen171(file) {
+  return new Promise(function (ok, mal) {
+    var r = new FileReader();
+    r.onload = function () {
+      var im = new Image();
+      im.onload = function () {
+        var w0 = im.naturalWidth, h0 = im.naturalHeight, k = Math.min(1, 1920 / Math.max(w0, h0)), w = Math.round(w0 * k), h = Math.round(h0 * k), q = 0.85, uri = '';
+        var c = document.createElement('canvas'), x = c.getContext('2d');
+        for (var vuelta = 0; vuelta < 12; vuelta++) {
+          c.width = w; c.height = h; x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(im, 0, 0, w, h);
+          uri = c.toDataURL('image/jpeg', q);
+          if (uri.length * 0.75 <= 310 * 1024) break;
+          if (q > 0.55) q -= 0.1; else { w = Math.round(w * 0.85); h = Math.round(h * 0.85); }
+        }
+        ok({ nombre: String(file.name || 'fondo').replace(/\.\w+$/, '') + '.jpg', mime: 'image/jpeg', b64: uri.split(',')[1], vista: uri, w0: w0, h0: h0, w: w, h: h, kb: Math.round(uri.length * 0.75 / 1024) });
+      };
+      im.onerror = function () { mal('No pude leer esa imagen.'); };
+      im.src = r.result;
+    };
+    r.onerror = function () { mal('No pude leer esa imagen.'); };
+    r.readAsDataURL(file);
+  });
+}
+document.addEventListener('change', function (ev) {
+  if (ev.target.id !== 'tmFondo' || !ev.target.files.length) return;
+  ev.stopPropagation();   // la subida de antes no corre: esta la achica primero
+  var t = temaActual171() || leerTema(); if (V12.temaEd && t === V12.temaEd.datos) leerTema();
+  aviso('Preparando imagen…');
+  achicarImagen171(ev.target.files[0]).then(function (a) {
+    return api('panelKioskoTema', [TOKEN, 'fondo', { archivo: { nombre: a.nombre, mime: a.mime, b64: a.b64 } }]).then(function (r) {
+      if (r.error) { aviso(r.error); return; }
+      t.fondo = r.fondo; t.fondoUri = a.vista; K171.fondos[r.fondo] = a.vista; if (!t.modo) t.modo = 'panel';
+      K171.info = 'Tu imagen: ' + a.w0 + ' × ' + a.h0 + (a.w !== a.w0 ? ' → quedó de ' + a.w + ' × ' + a.h : '') + ', ' + a.kb + ' KB.' + (Math.max(a.w0, a.h0) < 1280 ? ' Es chica: puede verse borrosa en la tablet.' : '');
+      medirLum171(r.fondo, a.vista);
+      aviso('Imagen lista. Acomódala y toca Guardar.'); repAjustes();
+    });
+  }).catch(function (e) { aviso(String(e)); });
+}, true);
+
+/* ---------- 17.1: Acerca de con la página oficial (digicheck.app) ---------- */
+(function () {
+  var antes = acercaHtml;
+  acercaHtml = function () {
+    var h = antes.apply(this, arguments), a = (estado.ses && estado.ses.app) || {}, web = /^https:\/\/[\w.-]+\/?$/.test(a.web || '') ? a.web : 'https://digicheck.app';
+    var corto = web.replace(/^https:\/\//, '').replace(/\/$/, '');
+    h = h.replace('Cuando escribas, di qué versión tienes y manda una captura de lo que ves.</div>',
+      'Cuando escribas, di qué versión tienes y manda una captura de lo que ves.</div><div class="sub" style="margin-top:4px">Página oficial: <a href="' + esc(web) + '" target="_blank" rel="noopener">' + esc(corto) + ' ↗</a></div>');
+    return h.replace('<span class="sub">Funciona con</span>' + dgcMarca(34), '<span class="sub">Funciona con</span><a href="' + esc(web) + '" target="_blank" rel="noopener" title="Página oficial de DigiCheck" style="text-decoration:none">' + dgcMarca(34) + '</a>');
+  };
+})();
+
+/*V15-FIN*/
 pintarMarca();
 pintarMenu();
 iniciarPanel();
