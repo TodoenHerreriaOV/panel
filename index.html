@@ -256,7 +256,7 @@ table.hs input{border:1px solid #c9ced4;border-radius:8px;padding:6px 8px;font:i
 <script>(function () {
   var hp = {}; (String(location.search || "").replace(/^\?/, "") + "&" + String(location.hash || "").replace(/^#/, "")).split("&").forEach(function (x) { var i = x.indexOf("="); if (i > 0) { try { hp[x.slice(0, i)] = decodeURIComponent(x.slice(i + 1)); } catch (e) {} } });
   var s = hp.s || "AKfycbxat93UdeyqnHae5YxsF4XqjkQHLSbRRFGaF_EYi_KGwTxt9uRUl4DQsnRBss-HBFm47Q";
-  window.__FUERA = true; window.__TOKEN_FUERA = hp.p || ""; window.__INSP_FUERA = /^i[\w-]+\.[\w-]+$/.test(hp.i || "") ? hp.i : ""; window.__ABRIR_FUERA = String(hp.abrir || "").replace(/[^\w:.-]/g, "").slice(0, 40);
+  window.__FUERA = true; window.__APP_ANDROID = hp.app === "android"; window.__TOKEN_FUERA = hp.p || ""; window.__INSP_FUERA = /^i[\w-]+\.[\w-]+$/.test(hp.i || "") ? hp.i : ""; window.__ABRIR_FUERA = String(hp.abrir || "").replace(/[^\w:.-]/g, "").slice(0, 40);
   try { window.__MARCA_FUERA = JSON.parse(localStorage.getItem("thov_marca") || "null"); } catch (e) {}
   if (hp.p) { try { history.replaceState(null, "", location.pathname + String(location.hash || "")); } catch (e) {} }
   var API = /^(https:|http:\/\/localhost)/.test(s) ? s : "https://script.google.com/macros/s/" + s + "/exec";
@@ -618,7 +618,7 @@ PINTA.pendientes = function (r) {
     return '<div class="acciones"><button type="button" class="si" data-acc="' + si + '" data-id="' + esc(id) + '">' + txtSi + '</button><button type="button" data-acc="' + no + '" data-id="' + esc(id) + '">Rechazar</button></div>';
   }
   var ICONO_RARA = { hora: '🕛', sinsalida: '🚪', sinentrada: '❓', larga: '⏱️' };
-  grupo('Revisar: checadas raras', p.raras || [], function (x) {
+  grupo('Revisar: registros irregulares', p.raras || [], function (x) {
     return '<div class="tarjeta"><b>' + (ICONO_RARA[x.clase] || '⚠️') + ' ' + esc(x.nombre) + '</b><div class="sub">' + esc(x.dia) + ' · ' + esc(x.texto) + (x.lugar ? ' · ' + esc(x.lugar) : '') + '</div>' +
       '<div class="acciones"><button type="button" class="si" data-det="' + esc(x.id) + '">Abrir y corregir</button><button type="button" data-ficha="' + esc(x.chat) + '">Su ficha</button>' +
       '<button type="button" data-rara="' + esc(x.clave) + '">Está bien</button></div></div>';
@@ -641,7 +641,7 @@ PINTA.pendientes = function (r) {
     return '<div class="tarjeta"><b>' + esc(x.nombre) + '</b><div class="sub">' + esc(x.tipo) + ' del ' + esc(x.dia) + ' a las ' + esc(x.hora) + '</div>' + botones('ra', 'rr', 'Aprobar', x.id) + '</div>';
   });
   $('contenido').innerHTML = (g || '<div class="caja"><div class="vacio">Todo al día. No hay nada pendiente.</div></div>') +
-    ((p.raras || []).length ? '<p class="nota">Checadas raras (últimos 14 días): horas entre 11 pm y 5 am, entrada sin salida, salida sin entrada o más de 14 horas seguidas. «Está bien» la quita de la lista sin cambiar nada; «Abrir y corregir» te deja anular o cambiar la hora.</p>' : '');
+    ((p.raras || []).length ? '<p class="nota">Registros irregulares (últimos 14 días): horas entre 11 pm y 5 am, entrada sin salida, salida sin entrada o más de 14 horas seguidas. «Está bien» la quita de la lista sin cambiar nada; «Abrir y corregir» te deja anular o cambiar la hora.</p>' : '');
 };
 function revisarRara(clave, boton) {
   var x = ((estado.datos.pendientes || {}).pendientes || {}).raras || [];
@@ -4699,19 +4699,80 @@ document.addEventListener('click', function (ev) {
   abrirJornada(a === 'abrir' ? '' : sumaDiasISO(V13.jl, a === 'ant' ? -7 : 7), b);
 });
 /* Horarios: aviso si alguno ya no cabe en la jornada del año que viene */
-var _pintaHorariosLey = PINTA.horarios;
-PINTA.horarios = function (r) {
-  _pintaHorariosLey(r);
-  api('panelJornada', [TOKEN, ''], true).then(function (j) {
-    if (!j || !j.ok || !j.horarios || !j.horarios.length || estado.secc !== 'horarios' || $('avisoLey')) return;
-    var ya = j.horarios.filter(function (x) { return x.ahora; }), luego = j.horarios.filter(function (x) { return !x.ahora; });
-    var lista = function (l) { return l.map(function (x) { return esc(x.nombre) + ' (' + x.horas + ' h)'; }).join(', '); };
-    var n = function (l) { return l.length + ' horario' + (l.length === 1 ? '' : 's'); }, hoyA = j.anioSig.anio - 1, topeHoy = (j.horarios[0] || {}).topeAhora;
-    $('contenido').insertAdjacentHTML('afterbegin', '<div class="caja" id="avisoLey" style="border-left:4px solid #c2410c">' +
-      (ya.length ? '<div><b>⚖️ ' + n(ya) + ' ya pasa' + (ya.length === 1 ? '' : 'n') + ' de ' + topeHoy + ' h por semana</b>, el máximo de ' + hoyA + ': ' + lista(ya) + '. Lo que pase de la jornada cuenta como horas extra desde hoy' + (j.anioSig.jornada < topeHoy ? ', y desde el 1 de enero el máximo baja a ' + j.anioSig.jornada + ' h' : '') + '.</div>' : '') +
-      (luego.length ? '<div' + (ya.length ? ' style="margin-top:6px"' : '') + '><b>📅 Desde el 1 de enero de ' + j.anioSig.anio + ', ' + n(luego) + ' pasará' + (luego.length === 1 ? '' : 'n') + ' de ' + j.anioSig.jornada + ' h por semana</b> (hoy el máximo es ' + topeHoy + ' h): ' + lista(luego) + '. Ajústalos antes o eso contará como horas extra.</div>' : '') + '</div>');
-  }).catch(function () {});
-};
+/* Aviso de horarios largos: una sola línea que se abre al tocarla (con muchos trabajadores la lista sería enorme) */
+(function () {
+  if (!document.getElementById('estiloLey')) document.head.insertAdjacentHTML('beforeend', '<style id="estiloLey">' +
+    '.ley-det>summary{display:flex;align-items:center;gap:10px;padding:12px 16px;cursor:pointer;list-style:none;min-height:44px}' +
+    '.ley-det>summary::-webkit-details-marker{display:none}' +
+    '.ley-det>summary .ley-t{flex:1;min-width:0;line-height:1.35}.ley-det>summary .ley-t small{display:block;font-size:12.5px;font-weight:400;color:var(--txt2,#5a6470)}' +
+    '.ley-det>summary .ley-fl{flex:none;color:var(--txt2,#5a6470);transition:transform .15s}.ley-det[open]>summary .ley-fl{transform:rotate(180deg)}' +
+    '.ley-det+.ley-det{border-top:1px solid var(--borde,#e3e6ea)}' +
+    '.ley-cuerpo{padding:0 16px 12px}.ley-cuerpo p{margin:0 0 8px;font-size:13.5px}' +
+    '.ley-que{margin:0 0 10px;background:var(--sup2,#f6f7f9);border:1px solid var(--borde,#e3e6ea);border-radius:10px}.ley-que>summary{cursor:pointer;padding:9px 12px;font-weight:600;font-size:13.5px}' +
+    '.ley-que ol{margin:0;padding:0 14px 8px 32px;font-size:13.5px;line-height:1.45}.ley-que li{margin:0 0 6px}.ley-que .sub{display:block;padding:0 14px 10px}' +
+    '.ley-lista{max-height:330px;overflow:auto;border-top:1px solid var(--borde,#e3e6ea)}' +
+    '.ley-fila{display:flex;align-items:center;gap:10px;padding:6px 2px;border-bottom:1px solid var(--borde,#e3e6ea);flex-wrap:wrap}' +
+    '.ley-fila .ley-n{flex:1;min-width:130px;overflow-wrap:anywhere}.ley-fila b{white-space:nowrap}.ley-fila .mini{white-space:nowrap;padding:6px 8px;min-height:32px}' +
+    '</style>');
+  var abierto = { ya: false, luego: false }, irAlEditor = false;
+  document.addEventListener('toggle', function (ev) {
+    var d = ev.target, k = d && d.getAttribute ? d.getAttribute('data-ley') : null;
+    if (k) abierto[k] = d.open;
+  }, true);
+  function alEditor() {
+    if (!irAlEditor) return;
+    irAlEditor = false;
+    var e = document.querySelector('#contenido .editor');
+    if (e) window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - 80);
+  }
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-ley-ir]'); if (!b || !estado.datos || !estado.datos.horarios) return;
+    V10.hoEd = { modo: 'semanal', clave: b.getAttribute('data-ley-ir') };
+    irAlEditor = true;
+    PINTA.horarios(estado.datos.horarios);
+  });
+  var _pintaHorariosLey = PINTA.horarios;
+  PINTA.horarios = function (r) {
+    _pintaHorariosLey(r);
+    var H = (r && r.horarios) || {};
+    api('panelJornada', [TOKEN, ''], true).then(function (j) {
+      if (!j || !j.ok || !j.horarios || !j.horarios.length || estado.secc !== 'horarios' || $('avisoLey')) return alEditor();
+      var ya = j.horarios.filter(function (x) { return x.ahora; }), luego = j.horarios.filter(function (x) { return !x.ahora; });
+      var n = function (l) { return l.length + ' horario' + (l.length === 1 ? '' : 's'); }, hoyA = j.anioSig.anio - 1, topeHoy = (j.horarios[0] || {}).topeAhora;
+      var propio = function (x) { return (H.semanal || []).some(function (s) { return !s.todos && String(s.clave) === String(x.id); }); };
+      var hayTodos = (H.semanal || []).some(function (s) { return s.todos; });
+      function fila(x) {
+        return '<div class="ley-fila"><span class="ley-n">' + esc(x.nombre) + '</span><b>' + x.horas + ' h</b>' +
+          '<button type="button" class="mini" data-ley-ir="' + esc(x.id) + '">' + (propio(x) ? 'Cambiar su horario' : 'Darle horario propio') + '</button></div>';
+      }
+      function sugerencias(tope, hasta, conBoton) {
+        return '<details class="ley-que"><summary>💡 ¿Qué hago?</summary><ol>' +
+          '<li><b>Revisa la comida.</b> Si salen a comer, ese rato no es trabajo: pon los minutos en <button type="button" class="mini" data-s="ajustes" style="padding:0">Ajustes → Ley de horas extra</button> y puede que el aviso desaparezca solo.</li>' +
+          '<li><b>Acorta el horario hasta ' + tope + ' h por semana.</b> Lo más rápido es cambiar el de «Todos»' + (conBoton ? ' (botón de abajo)' : '') + ', por ejemplo quitándole unas horas al sábado o adelantando la salida un día.</li>' +
+          '<li><b>Si de verdad se necesitan esas horas,</b> cuentan y se pagan como horas extra (dobles hasta el tope y triples después, según Ajustes → Ley de horas extra). Ojo: las extras tienen un tope por ley, y un horario muy por encima del máximo puede traer problemas aunque se paguen.</li>' +
+          '<li><b>Reparte la carga:</b> descansos que se roten, un segundo turno o una persona más para las semanas pesadas.</li>' +
+          '</ol><span class="sub">' + hasta + ' Es una guía, no asesoría legal: confírmalo con tu contador o abogado laboral.</span></details>';
+      }
+      function bloque(clave, titulo, sub, intro, lista, tope, hasta) {
+        var usan = lista.filter(function (x) { return !propio(x); });
+        return '<details class="ley-det" data-ley="' + clave + '"' + (abierto[clave] ? ' open' : '') + '><summary><span class="ley-t"><b>' + titulo + '</b><small>' + sub + '</small></span><span class="ley-fl" aria-hidden="true">▾</span></summary>' +
+          '<div class="ley-cuerpo"><p>' + intro + '</p>' + sugerencias(tope, hasta, usan.length > 0 && hayTodos) +
+          (usan.length && hayTodos ? '<p><button type="button" class="chip" data-ley-ir="todos">Cambiar el horario de «Todos»</button> <span class="sub">' +
+            (usan.length === lista.length ? 'Lo usan todos los de esta lista.' : 'Lo usan ' + usan.length + ' de esta lista.') + '</span></p>' : '') +
+          '<div class="ley-lista">' + lista.map(fila).join('') + '</div>' +
+          (lista.length > 7 ? '<div class="sub" style="margin-top:6px">Son ' + lista.length + ' en total: desliza la lista para verlos todos.</div>' : '') + '</div></details>';
+      }
+      $('contenido').insertAdjacentHTML('afterbegin', '<div class="caja" id="avisoLey" style="border-left:4px solid #c2410c;padding:0">' +
+        (ya.length ? bloque('ya', '⚖️ ' + n(ya) + ' ya pasa' + (ya.length === 1 ? '' : 'n') + ' de ' + topeHoy + ' h por semana',
+          'El máximo de ' + hoyA + ' · toca para ver quiénes',
+          'Lo que pase de la jornada cuenta como horas extra desde hoy' + (j.anioSig.jornada < topeHoy ? ', y desde el 1 de enero el máximo baja a ' + j.anioSig.jornada + ' h' : '') + '.', ya, j.anioSig.jornada < topeHoy ? j.anioSig.jornada : topeHoy, j.anioSig.jornada < topeHoy ? 'Ya cuentan como extra; desde el 1 de enero el máximo baja a ' + j.anioSig.jornada + ' h, así que conviene ajustarlo ya.' : 'Ya cuentan como extra desde hoy.') : '') +
+        (luego.length ? bloque('luego', '📅 Desde el 1 de enero de ' + j.anioSig.anio + ', ' + n(luego) + ' pasará' + (luego.length === 1 ? '' : 'n') + ' de ' + j.anioSig.jornada + ' h por semana',
+          'Hoy el máximo es ' + topeHoy + ' h · toca para ver quiénes',
+          'Ajústalos antes de esa fecha, o lo que pase de la jornada contará como horas extra.', luego, j.anioSig.jornada, 'Todavía no cuentan como extra: tienes hasta el 1 de enero de ' + j.anioSig.anio + ' para ajustarlos.') : '') + '</div>');
+      alEditor();
+    }).catch(function () { alEditor(); });
+  };
+})();
 
 /* Entregar a la autoridad */
 function autoridadHtml() {
@@ -8762,6 +8823,30 @@ document.addEventListener('change', function (ev) {
     return h.replace('<span class="sub">Funciona con</span>' + dgcMarca(34), '<span class="sub">Funciona con</span><a href="' + esc(web) + '" target="_blank" rel="noopener" title="Página oficial de DigiCheck" style="text-decoration:none">' + dgcMarca(34) + '</a>');
   };
 })();
+
+/* ---------- 17.1: abierto desde la app de Android (Google Play) ----------
+ * Google Play no deja cobrar dentro de la app con otro sistema que no sea el suyo ni mandar a pagar fuera.
+ * Si el panel se abrió desde la app (?app=android), se esconden «Pagar ahora», «Ya pagué» y los planes.
+ * En el navegador todo sigue igual. Se recuerda solo durante esa sesión (sessionStorage). */
+var APP_ANDROID = (function () {
+  var si = false;
+  try { si = !!window.__APP_ANDROID || /(^|[?&#])app=android(&|$)/.test(String(location.search) + '&' + String(location.hash)) || sessionStorage.getItem('dgc_app') === 'android' || String(document.referrer).indexOf('android-app://') === 0; } catch (e) { si = !!window.__APP_ANDROID; }
+  if (si) { try { sessionStorage.setItem('dgc_app', 'android'); } catch (e) { /* nada */ } }
+  return si;
+})();
+if (APP_ANDROID) {
+  document.documentElement.classList.add('app-android');
+  (function () {
+    var st = document.createElement('style');
+    st.textContent = '.app-android .pago-b,.app-android [data-pago],.app-android [data-pagar],.app-android #pagoLink{display:none!important}';
+    document.head.appendChild(st);
+  })();
+  document.addEventListener('click', function (ev) {
+    var b = ev.target && ev.target.closest && ev.target.closest('[data-pago],[data-pagar]'); if (!b) return;
+    ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation();
+    if (typeof aviso === 'function') aviso('Tu plan y tu licencia se administran fuera de la app.');
+  }, true);
+}
 
 /*V15-FIN*/
 pintarMarca();
