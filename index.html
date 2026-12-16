@@ -634,8 +634,8 @@ PINTA.pendientes = function (r) {
     return '<div class="tarjeta">' + (x.foto ? '<div class="foto" data-foto="' + esc(x.foto) + '">Cargando evidencia…</div>' : '') + '<b>' + esc(x.nombre) + '</b><div class="sub">' + esc(x.dia) + ' · ' + esc(x.evidencia) +
       '<br>«' + esc(x.motivo) + '»</div>' + botones('ja', 'jr', 'Aceptar', x.id) + '</div>';
   });
-  grupo('Olvidó checar', p.aclaraciones, function (x) {
-    return '<div class="tarjeta"><b>' + esc(x.nombre) + '</b><div class="sub">' + esc(x.tipo) + ' del ' + esc(x.dia) + ' a las ' + esc(x.hora) + '<br>«' + esc(x.motivo) + '»</div>' + botones('ca', 'cr', 'Aprobar', x.id) + '</div>';
+  grupo('Aclaraciones y correcciones', p.aclaraciones, function (x) {
+    return '<div class="tarjeta"><b>' + esc(x.nombre) + '</b><div class="sub">' + (/^Corregir /.test(x.tipo) ? '✏️ Corregir su ' + esc(String(x.tipo).replace(/^Corregir /, '').replace(/ \(decía .*$/, '').toLowerCase()) + ' del ' + esc(x.dia) + ': ' + esc((String(x.tipo).match(/decía ([0-9:]+)/) || ['', ''])[1]) + ' → <b>' + esc(x.hora) + '</b>' : esc(x.tipo) + ' del ' + esc(x.dia) + ' a las ' + esc(x.hora)) + '<br>«' + esc(x.motivo) + '»</div>' + botones('ca', 'cr', 'Aprobar', x.id) + '</div>';
   });
   grupo('Registros sin señal', p.sinSenal, function (x) {
     return '<div class="tarjeta"><b>' + esc(x.nombre) + '</b><div class="sub">' + esc(x.tipo) + ' del ' + esc(x.dia) + ' a las ' + esc(x.hora) + '</div>' + botones('ra', 'rr', 'Aprobar', x.id) + '</div>';
@@ -1863,7 +1863,7 @@ function Mapa(cont, op) {
     if (self.marca) {
       var m = px(self.marca.lat, self.marca.lng, self.z), mx = m.x - x0, my = m.y - y0;
       var mpp = 156543.03392 * Math.cos(self.marca.lat * Math.PI / 180) / n;
-      s = '<circle cx="' + mx + '" cy="' + my + '" r="' + Math.max(3, self.radio / mpp) + '" fill="rgba(232,116,30,.18)" stroke="#e8741e" stroke-width="2"/>' +
+      s = '<circle cx="' + mx + '" cy="' + my + '" r="' + Math.max(3, self.radio / mpp) + '" style="fill:color-mix(in srgb,var(--ac,#4f46e5) 18%,transparent);stroke:var(--ac,#4f46e5)" stroke-width="2"/>' +
         '<circle cx="' + mx + '" cy="' + my + '" r="7" fill="#b42318" stroke="#fff" stroke-width="2"/>';
     }
     svgEl.setAttribute('width', w); svgEl.setAttribute('height', h); svgEl.innerHTML = s;
@@ -3071,7 +3071,7 @@ document.addEventListener('click', function (ev) {
           [1, 2, 3, 4, 5].map(function () { return '<tr><td>&nbsp;</td><td></td><td></td><td></td></tr>'; }).join('')) + '</tbody></table>' +
         (eq.length ? '' : '<p style="font-size:11px">(No hay entregas registradas en Herramienta con categoría «Equipo de protección»: llénalo a mano.)</p>');
     }
-    var nomDoc = { privacidad: 'Aviso de privacidad', acuerdo: 'Acuerdo de registro electrónico', epp: 'Constancia de equipo de protección' }[tipo];
+    var nomDoc = { privacidad: 'Aviso de privacidad', acuerdo: 'Acuerdo de registro electrónico', epp: 'Constancia de equipo de protección', biometria: 'Autorización de reconocimiento facial', capacitacion: 'Constancia de capacitación' }[tipo];
     imprimir(docImp(d.plantilla, d, tabla), false, nomDoc + ' - ' + d.trabajador.nombre);
   });
 });
@@ -3309,7 +3309,7 @@ function temaEditorHtml(A, k) {
   return h + '</div>';
 }
 function temaCampos(t) {
-  return '<div class="form-l"><label>Color<input type="color" id="tmColor" value="' + esc(t.color || '#e8741e') + '"></label><label>Mensaje de bienvenida<input id="tmBien" maxlength="120" value="' + esc(t.bienvenida || '') + '" placeholder="ej. Bienvenidos · La seguridad es primero"></label>' +
+  return '<div class="form-l"><label>Color<input type="color" id="tmColor" value="' + esc(t.color || '#4f46e5') + '"></label><label>Mensaje de bienvenida<input id="tmBien" maxlength="120" value="' + esc(t.bienvenida || '') + '" placeholder="ej. Bienvenidos · La seguridad es primero"></label>' +
     '<label>Oscurecer el fondo (para que se lea)<input type="range" id="tmOsc" min="0" max="85" value="' + (t.oscurecer === undefined ? 45 : t.oscurecer) + '"></label></div>' +
     '<label class="chk"><input type="checkbox" id="tmLogo"' + (t.logo === false ? '' : ' checked') + '> Mostrar el logo</label>' +
     '<label class="mini" style="cursor:pointer;display:inline-block;margin:6px 0">🖼️ ' + (t.fondo || t.fondoUri ? 'Cambiar imagen de fondo' : 'Poner imagen de fondo') + '<input type="file" accept="image/*" id="tmFondo" style="display:none"></label>' +
@@ -3319,7 +3319,7 @@ function temaPrevia(t) {
   var fondo = t.fondoUri ? 'background-image:url(' + t.fondoUri + ');' : '';
   return '<div class="sub" style="margin-top:6px">Vista previa:</div><div class="tema-prev" style="' + fondo + '"' + (!t.fondoUri && t.fondo ? ' data-tmfondo="' + esc(t.fondo) + '"' : '') + '><div class="velo2" style="background:rgba(0,0,0,' + ((t.oscurecer || 0) / 100) + ')"></div>' +
     (t.logo !== false && LOGO ? '<img src="' + LOGO + '" alt="" style="max-height:28px;max-width:90px;background:#fff;border-radius:4px;align-self:flex-start">' : '') +
-    '<b style="font-size:16px;margin-top:6px">' + esc(t.bienvenida || 'Toca tu nombre para checar') + '</b><span class="bt" style="background:' + esc(t.color || '#e8741e') + ';color:#fff">Entrada</span></div>';
+    '<b style="font-size:16px;margin-top:6px">' + esc(t.bienvenida || 'Toca tu nombre para checar') + '</b><span class="bt" style="background:' + esc(t.color || '#4f46e5') + ';color:#fff">Entrada</span></div>';
 }
 function leerTema() {
   var t = V12.temaEd.datos;
@@ -3338,7 +3338,7 @@ document.addEventListener('click', function (ev) {
   var p = b.getAttribute('data-tm').split(':'), acc = p[0], v = p.slice(1).join(':'), A = estado.datos.ajustes.ajustes;
   if (acc === 'abrir') {
     var k = A.kioscos.find(function (x) { return x.id === v; });
-    V12.temaEd = { id: v, tema: k.tema || 'normal', datos: Object.assign({ color: '#e8741e', bienvenida: '', oscurecer: 45, logo: true, fondo: '' }, k.propio || {}) };
+    V12.temaEd = { id: v, tema: k.tema || 'normal', datos: Object.assign({ color: '#4f46e5', bienvenida: '', oscurecer: 45, logo: true, fondo: '' }, k.propio || {}) };
     return repAjustes();
   }
   if (acc === 'cerrar') { V12.temaEd = null; V12.temaGuardado = null; return repAjustes(); }
@@ -3390,7 +3390,7 @@ function temasHtml(A) {
 }
 document.addEventListener('click', function (ev) {
   if (!ev.target.closest('[data-tm="nuevoTema:"]')) return;
-  V12.temaEd = null; V12.temaGuardado = { datos: { nombre: '', color: '#e8741e', bienvenida: '', oscurecer: 45, logo: true, fondo: '' }, id: '' }; repAjustes();
+  V12.temaEd = null; V12.temaGuardado = { datos: { nombre: '', color: '#4f46e5', bienvenida: '', oscurecer: 45, logo: true, fondo: '' }, id: '' }; repAjustes();
 });
 function permisosHtml(A) {
   var X = A.acceso, ed = V12.permEd;
@@ -3769,7 +3769,7 @@ function textoPend(p) {
   (p.raras || []).forEach(function (x) { add(x, x.dia + ' · ' + x.texto); });
   (p.extras || []).forEach(function (x) { add(x, x.dia + ' · ' + x.extra + ' de extra por autorizar'); });
   (p.sinSenal || []).forEach(function (x) { add(x, x.dia + ' · ' + x.tipo + ' ' + x.hora + ' sin señal por aprobar'); });
-  (p.aclaraciones || []).forEach(function (x) { add(x, x.dia + ' · olvidó checar ' + String(x.tipo).toLowerCase() + ' ' + x.hora); });
+  (p.aclaraciones || []).forEach(function (x) { add(x, x.dia + (/^Corregir/.test(x.tipo) ? ' · ' + String(x.tipo).toLowerCase() + ' → ' : ' · olvidó checar ' + String(x.tipo).toLowerCase() + ' ') + x.hora); });
   (p.justificaciones || []).forEach(function (x) { add(x, x.dia + ' · justificación: ' + x.motivo); });
   (p.selfies || []).forEach(function (x) { add(x, x.dia + ' · selfie de ' + String(x.tipo).toLowerCase() + ' ' + x.hora + ' por revisar'); });
   if (!L.length) return '';
@@ -5347,16 +5347,27 @@ if (window.__INSP_FUERA) {
     pinta('<div class="cargando">Cargando el registro…</div>');
     llama('panelInspectorVer', [T]).then(function (r) {
       if (!r || r.vencido) { pinta('<h1>Este enlace ya no sirve</h1><div class="c">Venció o fue cancelado. Pide uno nuevo a la empresa.</div>'); return; }
-      var filas = (r.dias || []).map(function (f) { return '<tr>' + f.map(function (x, i) { return '<td' + (i >= 3 && i <= 6 ? ' class="n"' : '') + '>' + esc(x) + '</td>'; }).join('') + '</tr>'; }).join('');
+      var nueva = !!(r.jornadas && r.encabezado), filas = ((nueva ? r.jornadas : r.dias) || []).map(function (f) { return '<tr>' + f.map(function (x, i) { return '<td' + ((nueva ? i >= 5 && i <= 10 : i >= 3 && i <= 6) ? ' class="n"' : '') + '>' + esc(x) + '</td>'; }).join('') + '</tr>'; }).join('');
       var vence = new Date(r.vence);
       pinta('<div class="ip-cab">' + (r.logo ? '<img alt="Logo" src="' + esc(r.logo) + '">' : '') + '<b>' + esc(r.empresa) + '</b></div>' +
-        '<h1>Registro electrónico de la jornada laboral</h1><div class="sub">Del ' + esc(r.desde) + ' al ' + esc(r.hasta) + ' · LFT art. 132, fracción XXXIV</div>' +
-        '<div class="c"><b>Integridad:</b> ' + esc(r.integridad) + '<br><b>Días registrados:</b> ' + r.dias.length + ' · <b>Checadas:</b> ' + r.checadas +
-        '<div style="margin-top:12px"><button type="button" class="btn osc" id="ipExcel">⬇️ Descargar Excel</button> <span id="ipMsg" class="sub"></span></div></div>' +
-        '<div class="tabla"><table><thead><tr><th>Núm.</th><th>Trabajador</th><th>Fecha</th><th class="n">Inicio</th><th class="n">Fin</th><th class="n">Horas</th><th class="n">Comida (min)</th><th>Notas</th></tr></thead><tbody>' +
-        (filas || '<tr><td colspan="8">Sin registros en este periodo.</td></tr>') + '</tbody></table></div>' +
+        '<h1>Registro electrónico de la jornada laboral</h1>' + (r.patron ? '<div class="sub">' + esc(r.patron) + '</div>' : '') + '<div class="sub">Del ' + esc(r.desde) + ' al ' + esc(r.hasta) + ' · ' + esc(r.fundamento || 'LFT art. 132, fracción XXXIV') + '</div>' +
+        '<div class="c"><b>Integridad:</b> ' + esc(r.integridad) + '<br><b>Días registrados:</b> ' + (nueva ? r.jornadas.length : r.dias.length) + ' · <b>Checadas:</b> ' + r.checadas +
+        '<div style="margin-top:12px"><button type="button" class="btn osc" id="ipPdf">⬇️ PDF</button> <button type="button" class="btn" id="ipExcel">Excel</button> <button type="button" class="btn" id="ipCsv">CSV</button> <button type="button" class="btn" id="ipJson">JSON</button> <span id="ipMsg" class="sub"></span></div></div>' +
+        '<div class="tabla"><table><thead><tr>' + (nueva ? r.encabezado.map(function (x, i) { return '<th' + (i >= 5 && i <= 10 ? ' class="n"' : '') + '>' + esc(x) + '</th>'; }).join('') : '<th>Núm.</th><th>Trabajador</th><th>Fecha</th><th class="n">Inicio</th><th class="n">Fin</th><th class="n">Horas</th><th class="n">Comida (min)</th><th>Notas</th>') + '</tr></thead><tbody>' +
+        (filas || '<tr><td colspan="' + (nueva ? 12 : 8) + '">Sin registros en este periodo.</td></tr>') + '</tbody></table></div>' +
         '<p class="pie">Enlace de solo lectura, sin sueldos ni fotos. Vence el ' + esc(vence.toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' })) +
         '. Las horas se cuentan de la primera entrada a la última salida del día, menos la comida registrada.</p>');
+      ['Pdf', 'Csv', 'Json'].forEach(function (k) {
+        var el = document.getElementById('ip' + k); if (!el) return;
+        el.onclick = function () {
+          var b = this, m = document.getElementById('ipMsg'); b.disabled = true; m.textContent = 'Preparando el archivo…';
+          llama('panelInspectorVer', [T, k.toLowerCase()]).then(function (x) {
+            b.disabled = false;
+            if (!x || x.vencido) { m.textContent = 'El enlace ya venció.'; return; }
+            bajarB64(x.b64, x.nombre, x.mime); m.textContent = 'Listo.';
+          }, function () { b.disabled = false; m.textContent = 'No se pudo conectar. Intenta otra vez.'; });
+        };
+      });
       document.getElementById('ipExcel').onclick = function () {
         var b = this, m = document.getElementById('ipMsg'); b.disabled = true; m.textContent = 'Preparando el archivo…';
         llama('panelInspectorVer', [T, 'excel']).then(function (x) {
@@ -5591,8 +5602,8 @@ document.addEventListener('click', function (ev) {
 /* ================== Panel reorganizado: colores, modo oscuro de verdad, menú por grupos, buscador, Inicio, Ajustes ================== */
 
 /* ---------- Colores: variables para todo el panel ---------- */
-var TEMA14 = { empresa: '', color: '', modo: 'auto', lateral: 'neutra' };
-var TEMA_DEF = '#e8741e';
+var TEMA14 = { empresa: '', color: '', modo: 'auto', lateral: 'blanca' };
+var TEMA_DEF = '#4f46e5';   // de fábrica: índigo con la barra lateral blanca
 var PALETA14 = [['#e8741e', 'Naranja'], ['#e11d48', 'Rojo'], ['#db2777', 'Rosa'], ['#c026d3', 'Fucsia'], ['#7c3aed', 'Violeta'], ['#4f46e5', 'Índigo'], ['#2563eb', 'Azul'], ['#0284c7', 'Azul cielo'],
   ['#0d9488', 'Turquesa'], ['#16a34a', 'Verde'], ['#ca8a04', 'Ámbar'], ['#334155', 'Pizarra']];
 // segundo color del degradado: el mismo tono girado un poco (violeta → rosa, azul → violeta, verde → turquesa…)
@@ -5637,11 +5648,11 @@ function aplicarTema() {
   } else L.forEach(function (n) { r.style.removeProperty(n); });
   meta.content = TEMA14.lateral === 'color' ? getComputedStyle(r).getPropertyValue('--lat').trim() || '#1f262e' : TEMA14.lateral === 'blanca' && !osc ? '#ffffff' : (osc ? '#0b0f13' : '#1f262e');
 }
-function latValida(v) { return v === 'color' || v === 'blanca' ? v : 'neutra'; }
+function latValida(v) { return v === 'color' || v === 'neutra' || v === 'blanca' ? v : 'blanca'; }
 (function () {
   try { var g = JSON.parse(localStorage.getItem('thov_tema') || 'null'); if (g) TEMA14 = g; else if (localStorage.getItem('thov_oscuro') === '1') TEMA14.modo = 'oscuro'; } catch (e) { /* nada */ }
   try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { if (TEMA14.modo === 'auto') aplicarTema(); }); } catch (e) { /* nada */ }
-  var V = ':root{--ac:#e8741e;--ac-txt:#b4530f;--ac-sobre:#fff;--ac-suave:#fdf0e5;--fondo:#eef0f2;--sup:#fff;--sup2:#f6f7f9;--sup3:#eef0f2;--borde:#e3e6ea;--borde2:#c9ced4;--txt:#1d232b;--txt2:#5a6470;--txt3:#3d4652;' +
+  var V = ':root{--ac:#4f46e5;--ac-txt:#4338ca;--ac-sobre:#fff;--ac-suave:#eef0fe;--fondo:#eef0f2;--sup:#fff;--sup2:#f6f7f9;--sup3:#eef0f2;--borde:#e3e6ea;--borde2:#c9ced4;--txt:#1d232b;--txt2:#5a6470;--txt3:#3d4652;' +
     '--lat:#1f262e;--lat2:#29323c;--lat3:#2f3944;--lat-txt:#c9d1d9;--lat-tit:#7d8995;--prim:#1f262e;--prim-txt:#fff;--sombra:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08);' +
     '--ok-f:#dcf3e2;--ok-t:#135c27;--tar-f:#fdebd8;--tar-t:#8a3f0b;--fal-f:#fde2e0;--fal-t:#8f1d14;--esp-f:#e6eef8;--esp-t:#1f4f82;--ama-f:#fff8e1;--ama-b:#f3d27a;--ama-t:#5b3a12}' +
     'html.oscuro{--fondo:#0f1419;--sup:#182028;--sup2:#1f2932;--sup3:#26313b;--borde:#2b3640;--borde2:#3a4652;--txt:#e6eaee;--txt2:#9aa7b3;--txt3:#c3ccd5;--lat:#0b0f13;--lat2:#151c23;--lat3:#1f2932;--lat-txt:#b8c2cc;--lat-tit:#66727e;' +
@@ -8032,7 +8043,7 @@ var C17 = { donde: null, dondeEd: '', jus: null, cal: false, pmEq: null };
     '.cal17{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin-top:10px}.cal17 .m{border:1px solid #e3e6ea;border-radius:10px;padding:8px}' +
     '.cal17 .m b{display:block;font-size:13px;margin-bottom:4px;text-transform:capitalize}.cal17 .g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;font-size:11.5px}' +
     '.cal17 .g span{color:#8a939d;font-size:10px}.cal17 .g button{border:0;background:none;font:inherit;padding:4px 0;border-radius:6px;cursor:pointer;color:inherit}' +
-    '.cal17 .g button.f{background:#6b21a8;color:#fff;font-weight:700}.cal17 .g button.fi{outline:1.5px dashed #8a939d;color:#5a6470}.cal17 .g button.h{outline:2px solid #e8741e}' +
+    '.cal17 .g button.f{background:#6b21a8;color:#fff;font-weight:700}.cal17 .g button.fi{outline:1.5px dashed #8a939d;color:#5a6470}.cal17 .g button.h{outline:2px solid var(--ac,#4f46e5)}' +
     '.cal17 .g button.dom{color:#b42318}.cal17 .g button:hover{background:#eef0f2}.cal17 .g button.f:hover{background:#581c87}' +
     '@media (max-width:600px){.dn17{grid-template-columns:1fr}.j17 .fl .q{max-width:none}.cal17{grid-template-columns:repeat(2,1fr)}.pm17 th{min-width:46px}.pm17 td.nom{min-width:178px}.ve17 select{width:172px;font-size:12px}}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
@@ -8649,7 +8660,7 @@ function leerXml171(files) {
     leerXml171(ev.dataTransfer && ev.dataTransfer.files);
   });
   var st = document.createElement('style');
-  st.textContent = '#fsZona{padding:22px 16px;transition:background .15s,border-color .15s}#fsZona.sobre,.subir-l.sobre{border-color:var(--ac,#e8741e);background:rgba(232,116,30,.08)}';
+  st.textContent = '#fsZona{padding:22px 16px;transition:background .15s,border-color .15s}#fsZona.sobre,.subir-l.sobre{border-color:var(--ac,#4f46e5);background:color-mix(in srgb,var(--ac,#4f46e5) 8%,transparent)}';
   document.head.appendChild(st);
 })();
 
@@ -8660,7 +8671,7 @@ function rgb171(h) { h = String(h || '').replace('#', ''); return /^[0-9a-f]{6}$
 temaCampos = function (t) {
   var hay = !!(t.fondo || t.fondoUri), m = t.modo || 'panel';
   var chip = function (attr, v, txt, cur) { return '<button type="button" class="chip' + (cur === v ? ' on' : '') + '" data-tm171="' + attr + ':' + v + '">' + txt + '</button>'; };
-  var h = '<div class="form-l"><label>Color de los botones<input type="color" id="tmColor" value="' + esc(t.color || '#e8741e') + '"></label><label>Mensaje de bienvenida<input id="tmBien" maxlength="120" value="' + esc(t.bienvenida || '') + '" placeholder="ej. Bienvenidos · La seguridad es primero"></label></div>' +
+  var h = '<div class="form-l"><label>Color de los botones<input type="color" id="tmColor" value="' + esc(t.color || '#4f46e5') + '"></label><label>Mensaje de bienvenida<input id="tmBien" maxlength="120" value="' + esc(t.bienvenida || '') + '" placeholder="ej. Bienvenidos · La seguridad es primero"></label></div>' +
     '<label class="chk"><input type="checkbox" id="tmLogo"' + (t.logo === false ? '' : ' checked') + '> Mostrar el logo</label>' +
     '<div class="tm171"><b>Imagen de fondo</b> <label class="mini" style="cursor:pointer;display:inline-block;margin:6px 0">🖼️ ' + (hay ? 'Cambiar imagen' : 'Poner imagen') + '<input type="file" accept="image/*" id="tmFondo" style="display:none"></label>' +
     (hay ? ' <button type="button" class="mini peligro" data-tm="sinFondo:">Quitar imagen</button>' : '') +
@@ -8697,7 +8708,7 @@ temaPrevia = function (t) {
     (t.logo !== false && LOGO ? '<img src="' + LOGO + '" alt="">' : '') + '<span class="pv-emp"><b>' + EMPRESA + '</b><small>Checador</small></span><span class="pv-hora">9:41 a. m.</span></div>' +
     '<div class="pv-panel" style="' + (m === 'panel' ? 'background:transparent' : m === 'completo' ? 'background:transparent' : '') + '">' + (m === 'panel' ? '<div class="pv-capa" style="inset:0;z-index:-1;border-radius:14px 14px 0 0">' + capa + '</div>' : '') +
     '<b class="pv-h1" style="color:' + txtPanel + '">Toca tu nombre para checar</b>' + (t.bienvenida ? '<span class="pv-bien" style="color:' + txtPanel + '">' + esc(t.bienvenida) + '</span>' : '') +
-    '<span class="pv-btn" style="background:' + esc(t.color || '#e8741e') + '">📷 Escanear gafete</span><div class="pv-grid">' + cards + '</div></div></div>';
+    '<span class="pv-btn" style="background:' + esc(t.color || '#4f46e5') + '">📷 Escanear gafete</span><div class="pv-grid">' + cards + '</div></div></div>';
 };
 (function () {
   var st = document.createElement('style');
@@ -8849,6 +8860,75 @@ if (APP_ANDROID) {
 }
 
 /*V15-FIN*/
+/*V173-INICIO*/
+/* ===== DigiCheck 17.3 (panel): registro de jornada según las Disposiciones del DOF (16/12/2026) ===== */
+var AUT173 = null;
+(function () {
+  var ah173 = autoridadHtml;
+  autoridadHtml = function () {
+    var h = ah173.apply(this, arguments);
+    h = h.replace(/<p class="sub">El registro electrónico de la jornada[\s\S]*?<\/p>/, '<p class="sub">El registro electrónico de la jornada (LFT art. 132, fr. XXXIV, y las Disposiciones del DOF del 16/12/2026): ' +
+      'tus datos de patrón, CURP y puesto de cada trabajador, inicio y fin de cada día, horas ordinarias y extra, incidencias, cada checada con su folio y sello (las corregidas se conservan), los cambios de la bitácora y los consentimientos. Sin sueldos ni fotos.</p>');
+    var viejo = fila2(bt('⬇️ Descargar Excel', 'data-aut="excel"', 'osc'));
+    var nuevo = '<div class="sub" style="margin-top:12px">Descargar en:</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">' +
+      bt('📄 PDF', 'data-aut173="pdf"', 'osc') + bt('📊 Excel', 'data-aut="excel"') + bt('🧾 CSV', 'data-aut173="csv"') + bt('{ } JSON', 'data-aut173="json"') + '</div>' +
+      '<p class="nota">Cada archivo lleva folio, código de verificación y huella SHA-256 de los datos. PDF para leer e imprimir; CSV y JSON son los formatos que pide la autoridad para revisar los datos.</p>' +
+      '<div id="aut173"><div class="sub" style="margin-top:10px">Revisando tus datos…</div></div>';
+    return h.indexOf(viejo) >= 0 ? h.replace(viejo, nuevo) : h + nuevo;
+  };
+})();
+function aut173Html(r) {
+  var h = '<div class="caja" style="margin-top:12px' + (r.avisos.length || r.nSinAcuerdo ? ';border-left:4px solid #c2410c' : '') + '"><h2>📋 Antes de entregar</h2>';
+  if (!r.avisos.length && !r.nSinAcuerdo) h += '<div class="sub">✅ Tus datos de patrón y los de tus trabajadores activos están completos.</div>';
+  else h += '<ul style="margin:6px 0 0 18px;padding:0">' + r.avisos.map(function (a) { return '<li class="sub">' + esc(a) + '</li>'; }).join('') +
+    (r.nSinAcuerdo ? '<li class="sub">' + r.nSinAcuerdo + ' no han aceptado el acuerdo de registro electrónico: ' + esc(r.sinAcuerdo.join(', ')) + (r.nSinAcuerdo > r.sinAcuerdo.length ? '…' : '') +
+      ' (en su tarjeta → 📄 Formatos para firmarlo, o se les pide en el kiosko).</li>' : '') + '</ul>';
+  h += '</div><div class="caja" style="margin-top:12px"><h2>⚖️ ¿Estás obligado?</h2><div class="sub">' + esc(r.tamano.texto) + '</div></div>';
+  var c = r.capacitacion || { confirmaron: 0, total: 0, faltan: [] };
+  h += '<div class="caja" style="margin-top:12px"><h2>📘 Capacitación de tus trabajadores</h2><div class="sub">Las reglas piden explicarle a cada quien cómo registrar su entrada y salida, sus incidencias y cómo consultar sus registros. ' +
+    (c.confirmaron ? '<b>' + c.confirmaron + ' de ' + c.total + '</b> ya confirmaron de enterado.' : 'Todavía nadie ha confirmado el aviso de capacitación.') +
+    (c.confirmaron && c.faltan.length ? ' Faltan: ' + esc(c.faltan.join(', ')) + '.' : '') + '</div>' +
+    fila2(bt('📣 Mandar la capacitación a todos (con «Enterado»)', 'data-aut173="cap"')) +
+    '<p class="nota">Les llega por Telegram con el botón «Enterado» (y queda en Avisos). A quien no tiene Telegram explícaselo en persona e imprime su constancia en su tarjeta → 📄 Formatos → «Constancia de capacitación».</p></div>';
+  return h;
+}
+function aut173Revisar() {
+  var box = $('aut173'); if (!box) return;
+  api('panelAutoridad', [TOKEN, 'revisar', {}], true).then(function (r) {
+    var x = $('aut173'); if (!x) return;
+    if (!r || !r.ok) { x.innerHTML = ''; return; }
+    AUT173 = r; x.innerHTML = aut173Html(r);
+  }).catch(function () { var x = $('aut173'); if (x) x.innerHTML = ''; });
+}
+document.addEventListener('click', function (ev) {
+  if (ev.target.closest('[data-aut="abrir"]')) setTimeout(aut173Revisar, 0);
+  var b = ev.target.closest('[data-aut173]'); if (!b) return;
+  var a = b.getAttribute('data-aut173');
+  if (a === 'cap') {
+    if (!AUT173) return;
+    if (!b.getAttribute('data-seguro')) { b.setAttribute('data-seguro', '1'); b.textContent = '¿Se lo mando a todos? Toca otra vez para mandarlo'; return; }
+    apiOk('panelAviso', [TOKEN, 'mandar', { texto: AUT173.capTexto, para: 'todos', enterado: true }], b, function (r) { aviso((r && r.texto) || 'Listo.'); aut173Revisar(); });
+    return;
+  }
+  var d = { desde: ($('autDesde') || {}).value, hasta: ($('autHasta') || {}).value, registro: ($('autReg') || {}).value || '' };
+  apiOk('panelAutoridad', [TOKEN, a, d], b, function (r) {
+    bajarB64(r.b64, r.nombre, r.mime);
+    aviso('Descargando el registro de jornada (' + a.toUpperCase() + ')' + (r.folio ? ', folio ' + r.folio : '') + '.');
+  });
+});
+/* Formatos para firmar: autorización de reconocimiento facial y constancia de capacitación */
+(function () {
+  var af173 = abrirFormatos;
+  abrirFormatos = function (chat) {
+    af173(chat);
+    var cont = document.querySelector('#hoja .tipos'); if (!cont) return;
+    var h = bt('🙂 Autorización de reconocimiento facial', 'data-fimp="biometria:' + esc(chat) + '"') + bt('📘 Constancia de capacitación del registro de jornada', 'data-fimp="capacitacion:' + esc(chat) + '"');
+    var f = document.getElementById('fmt171');
+    if (f) f.insertAdjacentHTML('beforebegin', h); else cont.insertAdjacentHTML('beforeend', h);
+  };
+})();
+
+/*V173-FIN*/
 pintarMarca();
 pintarMenu();
 iniciarPanel();
